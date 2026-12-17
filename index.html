@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data modelling field guide</title>
+<meta name="claude:search" content="An interactive field guide to data modelling for data engineers, from normalisation and 3NF through Kimball star schemas, slowly changing dimensions, Data Vault, bitemporal history, ledgers, wide tables, lakehouse, graph and modelling for AI agents. Every idea is shown with a banking or finance example and an animated simulator you can step through. Ends with a model chooser, comparison bars and flashcards for revision.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#16191c);--panel:light-dark(#d5dbe0,#1f2429);--card:light-dark(#eef1f3,#22282d);
+--ink:light-dark(#0b0d0f,#eef1f3);--mute:light-dark(#46505a,#a3adb6);--line:light-dark(#b3bcc4,#39414a);
+--red:#e8251a;--redt:light-dark(#fde2df,#47201c);--scr:light-dark(#0b0d0f,#0b0d0f);--scrink:#e7ecef;
+--ok:light-dark(#0b0d0f,#eef1f3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.58 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:600;line-height:1.08;margin:0 0 .4em}
+h1{font-size:clamp(32px,4.6vw,50px)}h2{font-size:clamp(28px,3.6vw,42px)}h3{font-size:20px;margin-top:1.4em}
+p{max-width:70ch;margin:.5em 0 1em}
+a{color:inherit;text-decoration-color:var(--red);text-underline-offset:3px}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+code{font-size:.9em;background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--scr);color:var(--scrink);padding:16px;border-radius:8px;font-size:13.5px;line-height:1.55;margin:0}
+pre code{background:none;padding:0;color:inherit}
+.scroll{overflow-x:auto}
+.band{padding-block:clamp(36px,5vw,72px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.band>*{max-width:1240px;margin-inline:auto}
+.alt{background:var(--panel)}
+.lede{font-size:18px;color:var(--mute);max-width:66ch}
+nav.top{background:var(--ink);color:var(--bg);z-index:20}
+nav.top .row{display:flex;gap:4px;overflow-x:auto;max-width:1240px;margin:auto;padding:6px max(5vw,16px)}
+nav.top a{flex:none;text-decoration:none;padding:10px 12px;border-radius:6px;font-size:14px;font-weight:500}
+nav.top a:hover,nav.top a:focus-visible{background:var(--red);color:#fff;outline:none}
+@media(min-width:900px){nav.top{position:sticky;top:0}}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{min-height:44px;padding:8px 16px;border-radius:8px;border:1.5px solid var(--ink);background:var(--bg);font-weight:500}
+.btn:hover{background:var(--card)}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn.on{background:var(--ink);color:var(--bg)}
+.btn:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+select,input[type=range]{font:inherit;font-size:16px}
+select{min-height:44px;padding:8px 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+input[type=range]{width:100%;accent-color:var(--red);min-height:44px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:clamp(20px,3vw,40px);align-items:start}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:20px}
+.panel{background:var(--bg);border-radius:12px;padding:clamp(16px,2.4vw,28px)}
+.alt .panel{background:var(--bg)}
+.band:not(.alt) .panel{background:var(--card)}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;font-size:15px}
+.kv dt{color:var(--mute)}.kv dd{margin:0}
+.note{font-size:14px;color:var(--mute)}
+.pill{display:inline-block;font-size:13px;padding:2px 9px;border-radius:99px;background:var(--ink);color:var(--bg);margin:2px 4px 2px 0}
+.pill.r{background:var(--red);color:#fff}
+.say{border-left:4px solid var(--red);padding:4px 0 4px 14px;margin:14px 0;font-size:16px}
+/* tables */
+.t{margin:0 0 14px}
+.tn{font:500 13px "JetBrains Mono",monospace;margin-bottom:4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tag{font:500 12px Inter,sans-serif;background:var(--red);color:#fff;border-radius:4px;padding:1px 6px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:600;font-size:13px;color:var(--mute)}
+.t td{font-family:"JetBrains Mono",monospace;font-size:13px}
+.wrap td{white-space:normal}
+tr.fresh td{animation:fresh 1.6s ease-out}
+tr.hl td{background:var(--redt);font-weight:600}
+@keyframes fresh{0%{background:var(--red);color:#fff}100%{background:transparent}}
+.bad{color:var(--red);font-weight:600}
+/* hero */
+.hero{background:var(--panel);padding-top:clamp(28px,4vw,56px)}
+.hgrid{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:clamp(20px,3vw,40px);align-items:stretch}
+@media(max-width:860px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+#readout{background:var(--scr);color:var(--scrink);border-radius:14px;padding:clamp(16px,2.2vw,26px);display:flex;flex-direction:column;gap:14px;min-height:420px}
+#readout pre{background:none;padding:0;font-size:13px;color:#e7ecef}
+#readout .rh{display:flex;justify-content:space-between;gap:10px;align-items:baseline;border-bottom:1px solid #2c3339;padding-bottom:10px}
+#readout .rh b{font:600 20px "Inter Tight",sans-serif}
+#readout .rh span{color:var(--red);font-weight:600}
+#readout .rn{color:#b9c3cb;font-size:15px;margin:auto 0 0}
+#readout.swap>*{animation:swap .45s ease-out}
+@keyframes swap{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.hl-r{color:#ff6b5f}
+#strips{display:flex;flex-direction:column;gap:6px}
+.strip{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:2px 14px;text-align:left;border:0;border-radius:8px;background:var(--bg);padding:10px 14px;min-height:44px;position:relative;overflow:hidden}
+.strip .yr{grid-row:span 2;font:600 14px "Inter Tight",sans-serif;color:var(--mute);align-self:center}
+.strip b{font:600 16px "Inter Tight",sans-serif}
+.strip .sm{font-size:14px;color:var(--mute)}
+.strip.on{background:var(--ink);color:var(--bg)}
+.strip.on .yr,.strip.on .sm{color:var(--bg);opacity:.85}
+.strip.on::after{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--red)}
+.strip .prog{position:absolute;left:0;bottom:0;height:3px;background:var(--red);width:0}
+.strip.on .prog.run{animation:prog 5s linear forwards}
+@keyframes prog{to{width:100%}}
+/* steps */
+.dots{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px}
+.dot{min-height:44px;padding:6px 12px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);font-size:14px}
+.dot.on{background:var(--red);border-color:var(--red);color:#fff}
+.tables{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:4px 20px}
+/* star */
+.star{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,22px);padding:8px 0}
+.star svg.lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.node{position:relative;z-index:1;border:1.5px solid var(--ink);background:var(--bg);border-radius:10px;padding:10px 12px;text-align:left;min-height:64px;font-size:14px}
+.node b{display:block;font:500 13px "JetBrains Mono",monospace;overflow-wrap:anywhere}
+.node span{color:var(--mute);font-size:13px}
+.node.fact{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.node.fact span{color:var(--bg);opacity:.8}
+.node.sel{border-color:var(--red);box-shadow:0 0 0 3px var(--red)}
+.node.ghost{visibility:hidden}
+.lines line{stroke:var(--line);stroke-width:2}
+.lines line.on{stroke:var(--red);stroke-width:3}
+/* bars */
+.bars{display:flex;flex-direction:column;gap:8px}
+.brow{display:grid;grid-template-columns:minmax(7em,11em) minmax(0,1fr) 2.6em;gap:10px;align-items:center;font-size:14px}
+.btrack{height:18px;background:var(--card);border-radius:4px;overflow:hidden}
+.alt .btrack{background:var(--bg)}
+.bfill{height:100%;background:var(--ink);border-radius:4px;transition:width .6s ease}
+.bfill.r{background:var(--red)}
+/* medallion */
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;position:relative}
+@media(max-width:700px){.flow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.layer{border-radius:10px;padding:14px;min-height:150px;text-align:left;border:0;position:relative;overflow:hidden}
+.layer b{font:600 18px "Inter Tight",sans-serif;display:block}
+.layer span{font-size:14px}
+.L0{background:#8c6a43;color:#fff}.L1{background:#9aa5ae;color:#0b0d0f}.L2{background:#d9b23c;color:#0b0d0f}.L3{background:var(--ink);color:var(--bg)}
+.layer.sel{box-shadow:0 0 0 3px var(--red)}
+.pkt{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--red);top:12px;left:-12px;animation:pkt 3.2s linear infinite}
+@keyframes pkt{to{left:105%}}
+/* lanes */
+.lanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px}
+.lane{border-radius:12px;padding:18px;background:var(--bg)}
+.lane h3{margin-top:0}
+.lstep{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--line);opacity:.18;transition:opacity .4s}
+.lstep.show{opacity:1}
+.lstep i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:13px;font-weight:600}
+.lane.bad .lstep.last i{background:var(--red)}
+.ans{font:600 28px "Inter Tight",sans-serif;margin-top:8px;opacity:0;transition:opacity .4s}
+.ans.show{opacity:1}
+/* bitemporal */
+#bt{width:100%;height:300px;display:block}
+.big{font:700 clamp(34px,5vw,52px)/1 "Inter Tight",sans-serif}
+/* ledger */
+.evbtns .btn{font-size:15px}
+#ledmsg{min-height:1.6em}
+/* graph */
+#gsvg{width:100%;height:360px;display:block;background:var(--bg);border-radius:12px}
+#gsvg text{font:500 13px Inter,sans-serif;fill:var(--ink)}
+#gsvg .e{stroke:var(--line);stroke-width:2}
+#gsvg .e.on{stroke:var(--red);stroke-width:3.5}
+#gsvg .elab{font-size:12px;fill:var(--mute)}
+#gsvg .elab.on{fill:var(--red);font-weight:600}
+/* flash cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.fc{min-height:150px;border-radius:12px;border:0;background:var(--bg);padding:16px;text-align:left;display:flex;flex-direction:column;gap:8px}
+.fc .q{font:600 17px "Inter Tight",sans-serif}
+.fc .a{display:none;font-size:15px;color:var(--mute)}
+.fc.open{background:var(--ink);color:var(--bg)}
+.fc.open .a{display:block;color:var(--bg);opacity:.9}
+.fc.known{box-shadow:inset 0 -5px 0 var(--red)}
+.fc small{margin-top:auto;font-size:13px;opacity:.7}
+.wiz{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.wiz label{font-size:14px;font-weight:600;display:block;margin-bottom:4px}
+.rank{counter-reset:r;list-style:none;padding:0;margin:0}
+.rank li{counter-increment:r;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.rank li::before{content:counter(r);font:700 26px "Inter Tight",sans-serif;color:var(--red)}
+.rank li:first-child::before{color:var(--ink)}
+.copy{float:right;min-height:36px;padding:4px 12px;border-radius:6px;border:1px solid #39414a;background:#1b2024;color:#e7ecef;font-size:13px;margin:0 0 6px 8px}
+.codewrap{position:relative;margin:12px 0}
+ul.tight{padding-left:1.2em;margin:.4em 0 1em}ul.tight li{margin:.3em 0;max-width:70ch}
+.src a{display:inline-block;margin:4px 14px 4px 0}
+footer{background:var(--ink);color:var(--bg)}
+footer a{color:var(--bg)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}.pkt{display:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}.brow{grid-template-columns:minmax(0,7em) minmax(0,1fr) 2.2em}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<nav class="top" aria-label="Sections"><div class="row">
+<a href="#top">Timeline</a><a href="#basics">Foundations</a><a href="#kimball">Star schemas</a><a href="#scd">SCDs</a><a href="#vault">Data Vault</a><a href="#bitemporal">Bitemporal</a><a href="#ledger">Ledgers &amp; events</a><a href="#wide">Wide &amp; NoSQL</a><a href="#lakehouse">Lakehouse &amp; mesh</a><a href="#graph">Graph</a><a href="#agentic">Agents</a><a href="#choose">Choose a model</a><a href="#recall">Recall</a>
+</div></nav>
+
+<header class="band hero" id="top">
+<div>
+<h1>Data modelling field guide</h1>
+<p class="lede">One card payment (Priya pays £42.50 at a corner shop) modelled in each era, from COBOL files to agents. Pick an era to see how the same fact is stored and why the approach changed.</p>
+<div class="hgrid">
+<div id="readout" aria-live="polite"></div>
+<div id="strips" role="tablist" aria-label="Modelling eras"></div>
+</div>
+<p class="note">All names, figures and records on this page are made-up examples.</p>
+</div>
+</header>
+
+<!-- FOUNDATIONS -->
+<section class="band" id="basics">
+<div>
+<h2>Foundations: grain, keys and normal form come first</h2>
+<p class="lede">Every model below is a trade between keeping each fact in one place, which is safe to write, and copying facts next to each other, which is fast to read. Normalisation tells you where each fact belongs. Denormalisation is a deliberate copy for reading.</p>
+
+<div class="grid2">
+<div>
+<h3>Three levels of model</h3>
+<dl class="kv">
+<dt>Conceptual</dt><dd>Business nouns and how they relate: Customer <em>holds</em> Account, Account <em>has</em> Transactions. Agreed with Finance and Risk, with no tech in it.</dd>
+<dt>Logical</dt><dd>Entities, attributes, keys and cardinality, independent of the platform. This is where 3NF, star or vault is decided.</dd>
+<dt>Physical</dt><dd>Tables, types, partitioning, clustering, file format. <code>DECIMAL(18,2)</code> not float, partitioned by <code>business_date</code>.</dd>
+</dl>
+<h3>OLTP and OLAP want opposite shapes</h3>
+<div class="bars" id="oltp"></div>
+</div>
+<div>
+<h3>Keys you will meet</h3>
+<dl class="kv">
+<dt>Natural</dt><dd>Comes from the business: IBAN, ISIN, LEI, sort code + account. Can change or be reused.</dd>
+<dt>Surrogate</dt><dd>Warehouse integer (<code>customer_sk</code>). Lets one customer have many history rows (SCD2).</dd>
+<dt>Hash</dt><dd><code>MD5/SHA of the business key</code>. Data Vault 2.0 uses it so loads run in parallel with no lookups.</dd>
+<dt>Composite</dt><dd>Several columns together: <code>(account_id, business_date)</code> for a daily balance.</dd>
+</dl>
+<h3>Money rules that apply in every model</h3>
+<ul class="tight">
+<li>Store amounts as exact decimals, always with an ISO currency code next to them.</li>
+<li>Keep the original amount, the reporting currency amount, and the FX rate with its rate date.</li>
+<li>Document the sign convention (is a debit positive?). Agents and analysts both get this wrong.</li>
+<li>Keep <em>business date</em> (the bank's calendar day) separate from <em>system timestamps</em> (UTC).</li>
+</ul>
+</div>
+</div>
+
+<h3>Normalisation, step by step: a loan application form</h3>
+<p>A paper loan form becomes tables. Step through to see each normal form remove one kind of duplication.</p>
+<div class="dots" id="normdots"></div>
+<div class="panel"><p id="normnote" class="say"></p><div class="tables" id="normtables"></div></div>
+
+<h3>Inmon, Kimball, or both</h3>
+<div class="grid3">
+<div class="panel"><b>Inmon (top-down)</b><p>A normalised (3NF) enterprise warehouse is the single source of truth. Departmental star marts are fed from it. Used by banks that have an industry logical data model (for example Teradata FSLDM or IBM BDW) for regulatory consistency.</p></div>
+<div class="panel"><b>Kimball (bottom-up)</b><p>Build star schemas one business process at a time, joined through <em>conformed dimensions</em> on a bus matrix. Value comes sooner, and the conformance is the integration.</p></div>
+<div class="panel"><b>What most banks run now</b><p>Raw landing, then an integrated layer (3NF or Data Vault) for history and lineage, then star or wide marts plus a semantic layer for consumers. That is Inmon's layering with Kimball's marts, on lakehouse storage.</p></div>
+</div>
+</div>
+</section>
+
+<!-- KIMBALL -->
+<section class="band alt" id="kimball">
+<div>
+<h2>Dimensional modelling: facts measure, dimensions describe</h2>
+<p class="lede">Kimball's four steps: choose the business process, declare the grain, pick the dimensions, then the measures. Switch the fact type below. Click any dimension to see the technique it shows.</p>
+<div class="bar" id="facttabs" role="tablist"></div>
+<div class="grid2">
+<div>
+<div class="star" id="star"></div>
+</div>
+<div class="panel" id="factinfo"></div>
+</div>
+<div class="panel" id="factextra" style="margin-top:20px"></div>
+
+<h3>Bus matrix: conformed dimensions are the integration</h3>
+<p>Rows are business processes (one fact table each), columns are shared dimensions. A filled cell means that fact uses that conformed dimension, so you can compare card spend and balances by the same customer segment.</p>
+<div class="scroll"><table id="bus"></table></div>
+
+<h3>Other dimensional tools to know</h3>
+<div class="grid3">
+<p><b>Snowflake schema.</b> Dimensions normalised into sub-tables (merchant → MCC → MCC group). Saves little storage on columnar engines and adds joins. Use only for very large shared hierarchies.</p>
+<p><b>Bridge table.</b> Many-to-many between a fact and a dimension: joint account holders, or one trade split across several portfolios. Carry a weighting factor so totals stay correct.</p>
+<p><b>Unified Star Schema.</b> A puzzle-style bridge (Puppini) that links every fact through one central bridge so BI users avoid fan and chasm traps. Useful for self-service on many facts.</p>
+</div>
+</div>
+</section>
+
+<!-- SCD -->
+<section class="band" id="scd">
+<div>
+<h2>Slowly changing dimensions decide what history you can report</h2>
+<p class="lede">Priya moves city, draws a loan, then her internal rating is downgraded. Choose an SCD type and step through time. The loan line shows which city and rating the loan is reported under.</p>
+<div class="grid2">
+<div>
+<label for="scdtype" style="font-weight:600;font-size:14px">SCD type</label>
+<select id="scdtype">
+<option value="0">Type 0: keep the original</option>
+<option value="1">Type 1: overwrite</option>
+<option value="2">Type 2: add a row (versioned)</option>
+<option value="3">Type 3: previous-value column</option>
+<option value="4">Type 4: history table (common usage)</option>
+<option value="6">Type 6: 1 + 2 + 3 hybrid</option>
+</select>
+<div class="dots" id="scddots"></div>
+<div id="scdtables"></div>
+</div>
+<div class="panel">
+<div id="scdattr"></div>
+<div id="scdwhy"></div>
+</div>
+</div>
+<p class="note">Type 5 (Kimball's Type 4 mini-dimension plus a Type 1 outrigger) and Type 7 (a fact keyed to both the versioned key and the durable key, so you get "as-was" and "as-is" from two views) exist too. In practice, Types 1, 2 and 6 cover most finance needs.</p>
+</div>
+</section>
+
+<!-- VAULT -->
+<section class="band alt" id="vault">
+<div>
+<h2>Data Vault 2.0: built for many sources, change and audit</h2>
+<p class="lede">Hubs hold business keys, links hold relationships, satellites hold descriptive history per source. Nothing is updated, only inserted, so any figure can be traced back to the record and load that produced it. That is why vaults are common under BCBS 239 lineage programmes and after bank mergers.</p>
+<div class="bar"><button class="btn pri" id="dvnext">Load next batch</button><button class="btn" id="dvreset">Reset</button></div>
+<div class="panel" style="margin-bottom:16px"><div class="tn">Incoming message <span class="tag" id="dvsrc">—</span></div><pre id="dvmsg"></pre><p id="dvnote" class="say"></p></div>
+<div class="tables" id="dvtables"></div>
+<div class="grid3" style="margin-top:12px">
+<p><b>Raw vault versus business vault.</b> The raw vault stores the source as it came. The business vault adds derived satellites: computed risk weight, customer resolved across systems, and so on.</p>
+<p><b>PIT and bridge tables.</b> A point-in-time table records, for each snapshot date, which satellite row applied. Star marts and agents read it with simple equality joins and never query the raw vault.</p>
+<p><b>When not to use it.</b> One or two stable sources, a small team, or a reporting-only need. The table count (often 3 to 5 times the 3NF equivalent) is real overhead. Automation tools such as dbt packages, WhereScape or VaultSpeed are close to essential.</p>
+</div>
+</div>
+</section>
+
+<!-- BITEMPORAL -->
+<section class="band" id="bitemporal">
+<div>
+<h2>Bitemporal history: what was true, and when we knew it</h2>
+<p class="lede">A loan rate changed from 5.00% to 5.50%. We recorded it as effective 1 March, then on 20 March learned it should have been 15 February. Regulators ask both "what is the right answer for 20 Feb?" and "what did you report at February month-end?". Two time axes answer both.</p>
+<div class="grid2">
+<div>
+<label for="bslide" style="font-weight:600;font-size:14px">Business date (valid time): <span id="blab"></span></label>
+<input type="range" id="bslide" min="1" max="120" value="51">
+<label for="kslide" style="font-weight:600;font-size:14px">Knowledge date (system time): <span id="klab"></span></label>
+<input type="range" id="kslide" min="1" max="120" value="120">
+<div class="bar" id="btpre"></div>
+<svg id="bt" role="img" aria-label="Bitemporal plot: valid time across, recorded time up"></svg>
+</div>
+<div class="panel">
+<div class="big" id="btans"></div>
+<p id="btsay" class="say"></p>
+<div id="bttable"></div>
+<pre><code>SELECT rate
+FROM   loan_rate
+WHERE  loan_id = 'L-77'
+  AND  valid_from    &lt;= :business_date AND :business_date &lt; valid_to
+  AND  recorded_from &lt;= :as_known_at   AND :as_known_at   &lt; recorded_to;</code></pre>
+</div>
+</div>
+<div class="grid3" style="margin-top:16px">
+<p><b>Where finance needs it.</b> Resubmitting regulatory returns, trade amendments and late bookings, restated P&amp;L, IFRS 9 model inputs, and reproducing exactly what a credit decision saw.</p>
+<p><b>Lake time travel is not this.</b> Delta, Iceberg and Snowflake time travel give system time only, with limited retention, and cannot express a backdated business correction. Model both axes as columns.</p>
+<p><b>Cheaper variants.</b> SCD2 keeps one time axis: valid time if effective dates come from the source, otherwise load time. An append-only log with <code>ingested_at</code> is system time only. SQL:2011 defines both period types, but few warehouses implement them, so most teams build the columns themselves.</p>
+</div>
+</div>
+</section>
+
+<!-- LEDGER -->
+<section class="band alt" id="ledger">
+<div>
+<h2>Ledgers and event sourcing: never update, append and derive</h2>
+<p class="lede">Accounting solved this 500 years ago: every movement is a balanced double entry, and corrections are new entries. Event sourcing is the same idea in software, where the event log is the truth and balances are projections you can rebuild at any time.</p>
+<div class="bar evbtns" id="evbtns"></div>
+<div class="bar"><button class="btn" id="ledreplay">Replay projection</button><button class="btn" id="ledit">Try to edit a posted entry</button><button class="btn" id="ledreset">Reset</button></div>
+<p id="ledmsg" class="say"></p>
+<div class="grid2">
+<div class="panel"><div class="tn">journal_line (append-only)</div><div id="journal"></div></div>
+<div class="panel">
+<div class="tn">Projection: customer balance</div><div class="big" id="ledbal"></div>
+<div class="tn" style="margin-top:16px">Trial balance by ledger account</div><div id="tb"></div>
+<p id="ledcheck" class="note"></p>
+</div>
+</div>
+<div class="grid3" style="margin-top:16px">
+<p><b>CDC is not event sourcing.</b> Change data capture gives row-level <em>effects</em> (balance went from 100 to 57.50). Business events (card spend £42.50 at merchant X) carry <em>intent</em>. Model business events when you can and keep CDC as the fallback.</p>
+<p><b>Streaming shape.</b> Kafka topic per event type, keyed by account so ordering holds per account, with schemas in a registry. Analytics reads the stream into bronze, then builds facts. Kappa architecture: one streaming path, with replays for backfills.</p>
+<p><b>Activity schema.</b> One narrow table of <code>(entity, activity, ts, features)</code> rows, such as "customer opened_account" or "customer missed_payment". Questions become temporal joins between activities. It suits customer journeys and collections analytics.</p>
+</div>
+</div>
+</section>
+
+<!-- WIDE -->
+<section class="band" id="wide">
+<div>
+<h2>Wide tables, documents and time series: shape follows the reader</h2>
+<p class="lede">Columnar engines read only the columns you select and compress repeated values, so copying dimension attributes onto every fact row (One Big Table) costs little. The cost moves to keeping copies consistent. Compare the same question in four models.</p>
+<p><b>Question:</b> monthly card spend by customer segment for 2025, using the segment the customer had at the time.</p>
+<div class="bar" id="qtabs" role="tablist"></div>
+<div class="grid2">
+<div class="codewrap"><button class="copy" data-copy="qsql">Copy</button><pre id="qsql"></pre></div>
+<div class="panel">
+<div class="tn">Joins needed for this question</div><div class="bars" id="qbars"></div>
+<p id="qnote" class="say"></p>
+</div>
+</div>
+<h3>Outside the warehouse</h3>
+<div class="grid3">
+<p><b>Document model</b> (MongoDB, DynamoDB, Cosmos DB). Model for the access pattern: a payment API reads one payment with its status history, so embed the history in the payment document. DynamoDB single-table design puts many entity types under one partition key to serve known queries in one read.</p>
+<p><b>Time series, columnar and wide-column</b> (kdb+, ClickHouse, Cassandra). Market ticks partitioned by date and instrument, sorted by time. The key query is the as-of join: "the last quote at or before each trade". Model to make that a sequential scan.</p>
+<p><b>Feature tables.</b> One row per entity per timestamp with ML features (spend_30d, utilisation, missed_payments_6m), joined point-in-time so training never sees the future. This is bitemporal thinking applied to ML.</p>
+</div>
+</div>
+</section>
+
+<!-- LAKEHOUSE -->
+<section class="band alt" id="lakehouse">
+<div>
+<h2>Lakehouse, mesh and the semantic layer: who owns which model</h2>
+<p class="lede">Medallion layers are not a modelling technique. They are a place for each technique. Click a layer to see which model belongs there in a bank.</p>
+<div class="flow" id="flow"></div>
+<div class="panel" id="layerinfo" style="margin-top:16px"></div>
+<div class="grid3" style="margin-top:16px">
+<p><b>Data mesh.</b> Domains (Cards, Mortgages, Treasury) own their data as products with an owner, an SLA, documentation and a contract. A central platform provides self-serve tooling, and governance is federated. It is about ownership, not a schema shape. Inside a product you still pick star, vault or wide.</p>
+<p><b>Data contracts.</b> A versioned agreement on schema, meaning, quality checks and freshness between producer and consumer, checked in CI. A breaking change (renaming <code>amount</code> to <code>amt_minor</code>) fails the build instead of the CFO's dashboard.</p>
+<p><b>Semantic layer.</b> Metrics, entities and joins defined once (dbt MetricFlow, Cube, LookML, Snowflake semantic views, Databricks metric views), then served to BI, notebooks and agents. "Net interest margin" gets one definition instead of forty.</p>
+</div>
+<h3>Open table formats change physical modelling</h3>
+<p>Iceberg and Delta give ACID MERGE and schema evolution on object storage. Iceberg also supports partition evolution, and Delta uses liquid clustering instead. In practice: partition by date, and cluster or Z-order on the columns you filter by (account_id, instrument). SCD2 and vault inserts become cheap MERGE statements. Avoid thousands of tiny partitions.</p>
+</div>
+</section>
+
+<!-- GRAPH -->
+<section class="band" id="graph">
+<div>
+<h2>Graph models: when the relationships are the question</h2>
+<p class="lede">Money mules, shared devices and layered company ownership are hard to find with joins because the path length is unknown. A property graph stores relationships as first-class edges.</p>
+<div class="bar" id="gtabs"></div>
+<div class="grid2">
+<div><svg id="gsvg" role="img" aria-label="Network diagram"></svg><div class="bar" id="gacts"></div></div>
+<div class="panel"><p id="gsay" class="say"></p><div class="codewrap"><pre id="gcode"></pre></div></div>
+</div>
+<div class="grid3" style="margin-top:16px">
+<p><b>Property graph</b> (Neo4j, TigerGraph, Neptune, Spanner Graph). Nodes and edges carry properties, queried with Cypher or GQL (ISO, 2024). Best for AML, fraud rings and network features for ML.</p>
+<p><b>RDF and ontologies.</b> Triples plus a shared vocabulary. FIBO, the Financial Industry Business Ontology from the EDM Council, defines legal entities, instruments and ownership in a machine-readable way, and is useful for grounding agents.</p>
+<p><b>Keep the warehouse as the source.</b> Most banks project a graph out of silver tables (customers, accounts, transfers, devices) and write graph features (ring size, PageRank, hops to a known mule) back as columns.</p>
+</div>
+</div>
+</section>
+
+<!-- AGENTIC -->
+<section class="band alt" id="agentic">
+<div>
+<h2>Modelling for agents: the reader is now a machine that guesses</h2>
+<p class="lede">An LLM agent writing SQL against 400 raw tables will find a column called <code>interest</code> and answer confidently. The model it needs is not a new schema shape. It is the meaning, which used to live in people's heads, written down as data: metrics, definitions, entitlements, effective dates and provenance.</p>
+<p><b>Ask:</b> "What was net interest income for SME lending in Q3?"</p>
+<div class="bar"><button class="btn pri" id="lanego">Run both agents</button></div>
+<div class="lanes" id="lanes"></div>
+<p class="note">Figures are illustrative.</p>
+
+<h3>What changes in the model</h3>
+<div class="grid2">
+<ol class="tight" style="padding-left:1.3em">
+<li><b>The semantic layer becomes the API.</b> Agents choose a certified metric and dimensions, and the layer compiles the SQL. Joins and filters such as "exclude intercompany" live in one place.</li>
+<li><b>Descriptions are now functional.</b> Column comments, units, sign conventions, allowed values and business definitions are read by the agent at run time. A missing description is a bug.</li>
+<li><b>Narrow tools rather than raw SELECT.</b> Expose <code>get_customer_exposure(customer_id, as_of)</code> through MCP or function calling, backed by a gold model and the caller's entitlements, rather than giving the agent the whole warehouse.</li>
+<li><b>Unstructured data gets a real model.</b> Policies and regulations become versioned document → section → chunk rows with embeddings, jurisdiction, effective dates and an access label. Retrieval filters by these before ranking by similarity, so a superseded policy is never quoted.</li>
+</ol>
+<ol class="tight" start="5" style="padding-left:1.3em">
+<li><b>Entities and relationships as a knowledge graph.</b> Resolved customers, legal entities (LEI), products and their links, often aligned to FIBO. GraphRAG uses it to answer multi-hop questions such as "which of this group's subsidiaries breach the limit?".</li>
+<li><b>Point-in-time everything.</b> An agent that recommends a credit limit must be replayable: the features, policy version and data <code>as_of</code> it used. That is bitemporal modelling again.</li>
+<li><b>Agent activity is a fact table.</b> Each plan, tool call, retrieval, answer and human approval is an append-only row with model version, on-behalf-of user, sources and cost. Model risk guidance (in the US, SR 26-2, which replaced SR 11-7 in April 2026) and the EU AI Act's logging duties for high-risk uses such as credit scoring of individuals need this record.</li>
+<li><b>Memory is state with a retention policy.</b> Episodic (what happened in this case), semantic (facts learned about a customer) and preference memory, each with provenance, confidence and expiry. Treat it like PII under GDPR.</li>
+</ol>
+</div>
+<div class="grid2">
+<div class="codewrap"><div class="tn">Semantic layer entry the agent reads (illustrative pseudo-YAML in the spirit of MetricFlow, not valid MetricFlow syntax)</div><button class="copy" data-copy="sem">Copy</button><pre id="sem"><code>metrics:
+  - name: net_interest_income
+    label: Net interest income (GBP)
+    description: >
+      Interest income on all interest-earning assets minus interest
+      expense on all interest-bearing liabilities, in GBP, excluding intercompany. Positive = income to the bank.
+    owner: finance-reporting      # certified
+    type: derived
+    expr: interest_income - interest_expense
+    filter: is_intercompany = false
+    time_grain: [month, quarter]
+
+entities:
+  - name: customer
+    dimensions:
+      - name: segment
+        allowed_values: [Retail, SME, Corporate]
+        description: >
+          SME = annual turnover under £6.5m per credit policy.
+          Use segment at the time of the balance, not today's.</code></pre></div>
+<div class="codewrap"><div class="tn">Agent-side tables (dialect-neutral)</div><button class="copy" data-copy="ddl">Copy</button><pre id="ddl"><code>-- One row per agent step, append-only
+CREATE TABLE fact_agent_step (
+  step_id        STRING,   run_id STRING,
+  agent_id       STRING,   agent_version STRING, -- prompt+tools hash
+  model_id       STRING,   -- exact model version
+  on_behalf_of   STRING,   -- whose entitlements applied
+  step_type      STRING,   -- plan|tool_call|retrieval|answer|approval
+  tool_name      STRING,
+  input_ref      STRING,   output_ref STRING,    -- pointers, not raw PII
+  data_as_of     TIMESTAMP,
+  sources        ARRAY&lt;STRING&gt;,                 -- metric ids, chunk ids
+  human_decision STRING,   -- null|approved|rejected
+  tokens_in INT, tokens_out INT, cost NUMERIC(12,4),
+  started_at TIMESTAMP, ended_at TIMESTAMP
+);
+
+-- Documents modelled like any versioned entity
+CREATE TABLE doc_chunk (
+  chunk_id STRING, doc_id STRING, doc_version INT,
+  section_path   STRING,   -- 'Credit policy > 4.2 Affordability'
+  body           STRING,   embedding VECTOR(1024),
+  jurisdiction   STRING,   product_scope ARRAY&lt;STRING&gt;,
+  effective_from DATE,     effective_to DATE,     -- valid time
+  ingested_at    TIMESTAMP,                       -- system time
+  access_label   STRING                           -- entitlement filter
+);
+
+CREATE TABLE agent_memory (
+  memory_id STRING, subject_type STRING, subject_id STRING,
+  kind STRING,             -- episodic|semantic|preference
+  content STRING, embedding VECTOR(1024),
+  source_step_id STRING,   -- provenance to fact_agent_step
+  confidence NUMERIC(3,2), created_at TIMESTAMP, expires_at TIMESTAMP
+);</code></pre></div>
+</div>
+</div>
+</section>
+
+<!-- CHOOSE -->
+<section class="band" id="choose">
+<div>
+<h2>Choose a model: answer five questions or pick a finance scenario</h2>
+<p class="lede">Real platforms layer several models. The chooser ranks them and tells you which layer each belongs in.</p>
+<div class="bar" id="presets"></div>
+<div class="wiz" id="wiz"></div>
+<div class="grid2" style="margin-top:20px">
+<div class="panel"><div class="tn">Recommendation</div><ol class="rank" id="rank"></ol></div>
+<div class="panel"><div class="tn">Suggested layering</div><div id="layering"></div></div>
+</div>
+
+<h3>Finance use cases at a glance</h3>
+<table class="stack wrap" id="usecases"><thead><tr><th>Use case</th><th>Model</th><th>Why</th></tr></thead><tbody></tbody></table>
+
+<h3>How the models compare</h3>
+<p>Opinionated scores out of 5. Pick a quality to sort by.</p>
+<div class="bar" id="cmptabs"></div>
+<div class="bars" id="cmpbars"></div>
+</div>
+</section>
+
+<!-- RECALL -->
+<section class="band alt" id="recall">
+<div>
+<h2>Recall: twenty cards and the anti-patterns that cost banks money</h2>
+<div class="bar"><button class="btn" id="shuffle">Shuffle</button><button class="btn" id="hideknown">Hide known</button><span class="note" id="known" style="align-self:center"></span></div>
+<p class="note">Tap a card to reveal it. Tap again to mark it known.</p>
+<div class="cards" id="cards"></div>
+<h3>Anti-patterns</h3>
+<div class="grid2">
+<ul class="tight">
+<li><b>No declared grain.</b> Joining a daily balance to transactions repeats the balance once per transaction that day, so any SUM over-counts.</li>
+<li><b>Summing balances across time.</b> A Q1 "total balance" three times too large. Use closing or average balance.</li>
+<li><b>Type 1 on risk attributes.</b> Overwriting a rating silently rewrites last quarter's regulatory return.</li>
+<li><b>Users or agents querying the raw vault.</b> Twelve joins and end-dating logic per question. Build PIT tables and marts.</li>
+<li><b>Lake time travel as audit history.</b> It expires, and it cannot show a backdated correction.</li>
+</ul>
+<ul class="tight">
+<li><b>One wide table per dashboard.</b> Forty definitions of "active customer". Put the metric in the semantic layer.</li>
+<li><b>Float for money, or amounts without currency.</b> Rounding breaks and mixed-currency sums that look plausible.</li>
+<li><b>Chunks with no effective dates or access labels.</b> The agent quotes last year's policy to someone not allowed to see it.</li>
+<li><b>Warehouse-wide SELECT for an agent.</b> No entitlement boundary and no way to show the regulator which data drove a decision.</li>
+<li><b>UPDATE on a ledger.</b> The balance is right and the audit trail is gone.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<footer class="band">
+<div>
+<h3 style="margin-top:0">Primary sources</h3>
+<p class="src">
+<a href="https://dl.acm.org/doi/10.1145/362384.362685">Codd 1970, relational model</a>
+<a href="https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/">Kimball dimensional techniques</a>
+<a href="https://datavaultalliance.com/">Data Vault Alliance</a>
+<a href="https://martinfowler.com/articles/bitemporal-history.html">Fowler: bitemporal history</a>
+<a href="https://martinfowler.com/eaaDev/EventSourcing.html">Fowler: event sourcing</a>
+<a href="https://martinfowler.com/articles/data-mesh-principles.html">Dehghani: data mesh principles</a>
+<a href="https://www.databricks.com/glossary/medallion-architecture">Medallion architecture</a>
+<a href="https://docs.getdbt.com/docs/use-dbt-semantic-layer/dbt-sl">dbt semantic layer</a>
+<a href="https://www.activityschema.com/">Activity schema</a>
+<a href="https://www.anchormodeling.com/">Anchor modelling</a>
+<a href="https://spec.edmcouncil.org/fibo/">FIBO ontology</a>
+<a href="https://www.bis.org/publ/bcbs239.htm">BCBS 239</a>
+<a href="https://www.federalreserve.gov/supervisionreg/srletters/SR2602.htm">SR 26-2 model risk (replaced SR 11-7)</a>
+<a href="https://eur-lex.europa.eu/eli/reg/2024/1689/oj">EU AI Act, official text</a>
+<a href="https://artificialintelligenceact.eu/">EU AI Act explorer</a>
+<a href="https://modelcontextprotocol.io/">Model Context Protocol</a>
+</p>
+<p class="note" style="color:inherit;opacity:.75">Scores and recommendations are opinion based on common practice. Check your bank's own standards.</p>
+</div>
+</footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const T=(name,cols,rows,o={})=>`<div class="t"><div class="tn">${name}${o.tag?`<span class="tag">${o.tag}</span>`:''}</div><div class="scroll"><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map((r,i)=>`<tr class="${(o.fresh||[]).includes(i)?'fresh':''} ${(o.hl||[]).includes(i)?'hl':''}">${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${cols.length}" style="color:var(--mute)">empty</td></tr>`}</tbody></table></div></div>`;
+const bars=(rows,max,red)=>rows.map(([l,v,s])=>`<div class="brow"><span>${l}</span><div class="btrack"><div class="bfill ${red&&red(l,v)?'r':''}" style="width:${Math.max(2,v/max*100)}%"></div></div><span>${s??v}</span></div>`).join('');
+
+let S={era:0,norm:0,fact:'txn',dim:null,acc:1,semi:null,scdT:'2',scdS:3,dv:0,b:51,k:120,led:['sal','spend','fee'],cards:{},hide:false,order:null,wiz:{job:'report',src:'many',hist:'yes',who:'bi',lat:'batch'},cmp:'q',qm:'star',g:'ring',gsel:null,layer:1};
+
+/* ---------- HERO ---------- */
+const eras=[
+{y:'1960s–70s',n:'Files and hierarchies',s:'Records shaped by the program that reads them',b:`CARDTXN.DAT   fixed width, one COBOL program reads it
+----+----1----+----2----+----3----+----4----+----5---
+00012345<span class="hl-r">PRIYA SHAH     MANCHESTER</span>20260314CORNER GROCER 0004250`,note:'Customer name and city are copied into every transaction record. A change of address means rewriting the file, and every program depends on the layout.'},
+{y:'1970s–80s',n:'Relational and 3NF',s:'Codd: each fact once, joined by keys',b:`customer  (customer_id PK, name, city)
+account   (account_id PK, customer_id FK)
+merchant  (merchant_id PK, name, mcc)
+card_txn  (txn_id PK, account_id FK, merchant_id FK,
+           amount, currency, posted_at)
+
+card_txn  T-88231 | ACC-77 | M-501 | <span class="hl-r">42.50 | GBP</span> | 2026-03-14`,note:'Each fact is stored once, so writes are safe and consistent. Core banking still runs this way. Reports need many joins.'},
+{y:'1990s',n:'Dimensional and the EDW',s:'Kimball stars and Inmon warehouses',b:`fact_card_transaction
+ date_key  customer_sk  merchant_sk  profile_sk  amount_gbp
+ 20260314  10442        3318         7           <span class="hl-r">42.50</span>
+    |          |            |
+ dim_date  dim_customer  dim_merchant
+           SCD2 row: Manchester, Retail, valid 2025-06-01 →`,note:'Facts surrounded by descriptive dimensions, built for questions rather than transactions. History lives in versioned dimension rows.'},
+{y:'2000s',n:'Data Vault',s:'Keys, links and history split for agility',b:`hub_customer      7c2e91  C-1001             CRM
+hub_account       b40d17  ACC-77             CORE
+link_cust_acct    e95a03  7c2e91  b40d17     CORE
+sat_customer_crm  7c2e91  2026-03-14  hd:d2  Manchester
+sat_card_txn      a07f3c  <span class="hl-r">42.50 GBP</span>  2026-03-14  CORE`,note:'Business keys, relationships and descriptive history are stored separately and only ever inserted. New sources plug in without rework, and every row is auditable.'},
+{y:'2010s',n:'Lakes, events and wide tables',s:'Schema on read, columnar and cheap',b:`{"event":"card.settled","event_id":"e-5f1c",
+ "ts":"2026-03-14T12:03:51Z",
+ "customer":{"id":"C-1001","segment":"Retail","city":"Manchester"},
+ "merchant":{"name":"Corner Grocer","mcc":"5411"},
+ "amount":{"value":"<span class="hl-r">42.50</span>","ccy":"GBP"}}`,note:'Store everything as events and decide the shape when reading. Columnar engines make one big denormalised table fast. Without discipline, the lake becomes a swamp.'},
+{y:'2020s',n:'Lakehouse, mesh, semantic layer',s:'Layers, owned products, metrics defined once',b:`# gold model + semantic layer, owned by the Cards domain
+metric: card_spend_gbp
+  expr:  SUM(amount_gbp)      # fact_card_transaction
+  dims:  [month, customer.segment, merchant.mcc_group]
+  owner: cards-data-product   # contract + SLA
+  freshness: 15 min
+
+card_spend_gbp{customer=C-1001, month=2026-03} = <span class="hl-r">42.50</span>`,note:'Medallion layers on open table formats. Domains own data products with contracts. Metrics are defined once and reused by every tool.'},
+{y:'2025+',n:'Agent-ready models',s:'Meaning, tools and audit become data',b:`user  > "How much did Priya spend on groceries in March?"
+agent   get_customer_spend(customer="C-1001",
+          mcc_group="Groceries", month="2026-03")
+tool  < <span class="hl-r">£42.50</span> · metric card_spend_gbp · as of 2026-03-15
+log     fact_agent_step  run r-91  on_behalf_of u-ops-12
+        entitlement ok · sources [metric:card_spend_gbp]`,note:'Agents read the semantic layer and call narrow tools rather than guessing joins. Every step is logged as a fact, and definitions become part of the model.'}
+];
+let heroTimer=null,heroAuto=!RM;
+function hero(){
+ $('#strips').innerHTML=eras.map((e,i)=>`<button class="strip ${i==S.era?'on':''}" role="tab" aria-selected="${i==S.era}" data-i="${i}"><span class="yr">${e.y}</span><b>${e.n}</b><span class="sm">${e.s}</span><i class="prog ${heroAuto&&i==S.era?'run':''}"></i></button>`).join('');
+ const e=eras[S.era],r=$('#readout');
+ r.innerHTML=`<div class="rh"><b>${e.n}</b><span>${e.y}</span></div><pre>${e.b}</pre><p class="rn">${e.note}</p>`;
+ r.classList.remove('swap');void r.offsetWidth;r.classList.add('swap');
+}
+function heroTick(){clearTimeout(heroTimer);if(heroAuto)heroTimer=setTimeout(()=>{S.era=(S.era+1)%eras.length;hero();heroTick()},5000)}
+$('#strips').addEventListener('click',ev=>{const b=ev.target.closest('.strip');if(!b)return;heroAuto=false;clearTimeout(heroTimer);S.era=+b.dataset.i;hero()});
+
+/* ---------- FOUNDATIONS ---------- */
+$('#oltp').innerHTML=`<div class="note">Typical query, OLTP (core banking) in black, OLAP (warehouse) in red</div>`+
+[['Rows per query',1,95],['Columns per query',90,12],['Writes',95,10],['Joins tolerated',85,25],['History kept',20,95]].map(([l,a,b])=>`<div class="brow"><span>${l}</span><div><div class="btrack" style="height:9px;margin-bottom:3px"><div class="bfill" style="width:${a}%"></div></div><div class="btrack" style="height:9px"><div class="bfill r" style="width:${b}%"></div></div></div><span></span></div>`).join('');
+
+const NORM=[
+{d:'Unnormalised',n:'One row per form. The collateral cell holds a list, and the branch name is typed again on every application.',t:[['loan_application',['app_id','customer','branch_id','branch_name','collateral'],[['A101','Priya Shah','B7','Leeds Central','Car VW-221 £18k; Flat LS1 £210k'],['A102','Tom Reid','B7','Leeds Central','Bonds BND-9 £40k']],[]]]},
+{d:'1NF',n:'Atomic values, no lists. One row per application per collateral item. The key becomes (app_id, collateral_id), and customer and branch now repeat.',t:[['loan_app_collateral',['app_id','collateral_id','customer','branch_id','branch_name','type','value'],[['A101','VW-221','Priya Shah','B7','Leeds Central','Car','18,000'],['A101','LS1-F4','Priya Shah','B7','Leeds Central','Flat','210,000'],['A102','BND-9','Tom Reid','B7','Leeds Central','Bonds','40,000']],[0,1,2]]]},
+{d:'2NF',n:'No partial dependencies. Customer depends only on app_id, and value depends only on collateral_id, so each moves to its own table. A link table keeps the pairing.',t:[['loan_application',['app_id','customer','branch_id','branch_name'],[['A101','Priya Shah','B7','Leeds Central'],['A102','Tom Reid','B7','Leeds Central']],[]],['collateral',['collateral_id','type','value'],[['VW-221','Car','18,000'],['LS1-F4','Flat','210,000'],['BND-9','Bonds','40,000']],[0,1,2]],['app_collateral',['app_id','collateral_id'],[['A101','VW-221'],['A101','LS1-F4'],['A102','BND-9']],[0,1,2]]]},
+{d:'3NF',n:'No transitive dependencies. Customer details move to their own table keyed by customer_id. branch_name depends on branch_id, not on the application, so it moves out. Renaming a branch now changes one row instead of ten thousand.',t:[['loan_application',['app_id','customer_id','branch_id'],[['A101','C-1001','B7'],['A102','C-1002','B7']],[]],['customer',['customer_id','name'],[['C-1001','Priya Shah'],['C-1002','Tom Reid']],[0,1]],['branch',['branch_id','branch_name'],[['B7','Leeds Central']],[0]],['collateral',['collateral_id','type','value'],[['VW-221','Car','18,000'],['LS1-F4','Flat','210,000'],['BND-9','Bonds','40,000']],[]],['app_collateral',['app_id','collateral_id'],[['A101','VW-221'],['A101','LS1-F4'],['A102','BND-9']],[]]]},
+{d:'Then denormalise',n:'For reading, copy back on purpose. A dimensional model joins this into dim_customer, dim_branch and a fact_loan_collateral row with value as a measure. BCNF and 4NF/5NF remove rarer anomalies and matter mostly in OLTP design.',t:[['fact_loan_collateral',['app_key','customer_sk','branch_sk','collateral_type','value_gbp'],[['A101','10442','7','Car','18,000'],['A101','10442','7','Flat','210,000'],['A102','10443','7','Bonds','40,000']],[0,1,2]]]}
+];
+function norm(){
+ $('#normdots').innerHTML=NORM.map((s,i)=>`<button class="dot ${i==S.norm?'on':''}" data-i="${i}">${s.d}</button>`).join('')+`<button class="dot" data-i="${Math.min(S.norm+1,NORM.length-1)}" aria-label="Next step">Next →</button>`;
+ const s=NORM[S.norm];$('#normnote').textContent=s.n;
+ $('#normtables').innerHTML=s.t.map(([n,c,r,f])=>T(n,c,r,{fresh:f,tag:f.length&&S.norm?'new':''})).join('');
+}
+$('#normdots').addEventListener('click',e=>{const b=e.target.closest('.dot');if(b){S.norm=+b.dataset.i;norm()}});
+
+/* ---------- KIMBALL ---------- */
+const F={
+ txn:{l:'Transaction',t:'fact_card_transaction',k:'Transaction fact',g:'One row per settled card transaction. The finest grain available, inserted once and never updated.',m:[['amount_gbp','additive'],['fee_gbp','additive'],['amount_orig','additive only within one currency'],['fx_rate','non-additive']],dd:'txn_id (degenerate dimension: kept on the fact, no table)',dims:['date','customer','account','product','merchant','channel','currency'],q:'Card spend by merchant category last month. Fraud losses by channel.'},
+ snap:{l:'Periodic snapshot',t:'fact_account_balance_month',k:'Periodic snapshot',g:'One row per account per month-end, whether anything happened or not.',m:[['closing_balance','semi-additive: sum across accounts, never across months'],['interest_accrued','additive'],['days_past_due','non-additive']],dims:['monthend','account','customer','product','riskband'],q:'Book size at quarter-end, arrears ageing, IFRS 9 stage movements.'},
+ acc:{l:'Accumulating snapshot',t:'fact_loan_application',k:'Accumulating snapshot',g:'One row per loan application, updated in place as each milestone happens.',m:[['requested_amt','additive'],['approved_amt','additive'],['days_to_decision','lag, averaged'],['days_to_fund','lag, averaged']],dims:['applied','decided','funded','customer','product','broker'],q:'Where are applications stuck? Average days from application to funding by broker.'},
+ fl:{l:'Factless',t:'fact_offer_eligibility',k:'Factless fact',g:'One row per customer per product they were eligible for in a campaign. No measures: you count rows.',m:[['COUNT(*)','the event or coverage is the fact']],dims:['date','customer','product','campaign'],q:'Who was eligible for the balance-transfer offer but did not take it up? Eligibility minus sales.'}
+};
+const D={
+ date:['dim_date',['date_key','calendar_date','fiscal_quarter','is_business_day','is_month_end'],'Role-playing: one date dimension plays txn_date and posting_date through two foreign keys or two views.'],
+ customer:['dim_customer',['customer_sk','customer_id','segment','city','kyc_status','valid_from, valid_to'],'SCD Type 2: a new row when segment or city changes, so old facts keep the segment they had then. See the next section.'],
+ account:['dim_account',['account_sk','account_no_masked','open_date','product_code','status'],'Joint accounts: a bridge table between account and customer, with a weighting factor, so spend is not counted twice.'],
+ merchant:['dim_merchant',['merchant_sk','merchant_name','mcc','mcc_group','country'],'Hierarchy flattened into columns (mcc → mcc_group). Snowflaking it into separate tables saves little and costs a join.'],
+ channel:['dim_txn_profile',['profile_sk','channel','contactless_flag','three_ds_flag','card_present'],'Junk dimension: low-cardinality flags combined into one small table instead of five columns on a billion-row fact.'],
+ currency:['dim_currency',['currency_sk','iso_code','minor_units','is_g10'],'Keep the original amount and the reporting-currency amount on the fact. The FX rate is non-additive.'],
+ monthend:['dim_date (month-end)',['date_key','month_end_date','quarter','year'],'The same date dimension, filtered to month-ends.'],
+ product:['dim_product',['product_sk','product_name','product_family','rate_type','secured_flag'],'Conformed: the same product dimension across balances, sales and complaints lets you drill across facts.'],
+ riskband:['dim_risk_band',['risk_band_sk','pd_band','score_band','ifrs9_stage'],'Mini-dimension: fast-changing risk attributes split out of dim_customer so it does not grow a Type 2 row every month.'],
+ applied:['dim_date (applied)',['date_key'],'Role-playing date 1.'],
+ decided:['dim_date (decided)',['date_key'],'Role-playing date 2. Points at the "not yet" member (key -1) until the decision happens.'],
+ funded:['dim_date (funded)',['date_key'],'Role-playing date 3.'],
+ broker:['dim_broker',['broker_sk','broker_name','network','fca_firm_ref'],'An ordinary SCD2 dimension.'],
+ campaign:['dim_campaign',['campaign_sk','campaign_name','channel','start_date','end_date'],'A coverage table pairs with a sales fact: eligibility minus sales = missed take-up.']
+};
+const SLOTS=[0,1,2,5,8,7,6,3];
+function star(){
+ const f=F[S.fact];
+ $('#facttabs').innerHTML=Object.entries(F).map(([k,v])=>`<button class="btn ${k==S.fact?'on':''}" role="tab" aria-selected="${k==S.fact}" data-k="${k}">${v.l}</button>`).join('');
+ const cells=Array(9).fill(null);cells[4]='FACT';f.dims.forEach((d,i)=>cells[SLOTS[i]]=d);
+ $('#star').innerHTML=`<svg class="lines" aria-hidden="true"></svg>`+cells.map(c=>c==='FACT'?`<div class="node fact" data-n="fact"><b>${f.t}</b><span>${f.k}</span></div>`:c?`<button class="node ${S.dim==c?'sel':''}" data-n="${c}"><b>${D[c][0]}</b><span>${D[c][1].length} attributes</span></button>`:`<div class="node ghost"></div>`).join('');
+ const dsel=S.dim&&f.dims.includes(S.dim)?D[S.dim]:null;
+ $('#factinfo').innerHTML=`<div class="tn">${f.k}</div><h3 style="margin-top:0">${f.t}</h3><p class="say"><b>Grain:</b> ${f.g}</p><dl class="kv">${f.m.map(([a,b])=>`<dt><code>${a}</code></dt><dd>${b}</dd>`).join('')}${f.dd?`<dt>Also</dt><dd><code>${f.dd}</code></dd>`:''}<dt>Answers</dt><dd>${f.q}</dd></dl>`+(dsel?`<h3>${dsel[0]}</h3><p>${dsel[1].map(a=>`<span class="pill">${a}</span>`).join('')}</p><p>${dsel[2]}</p>`:`<p class="note" style="margin-top:14px">Click a dimension for its technique.</p>`);
+ drawLines();extra();
+}
+function drawLines(){
+ const box=$('#star'),svg=box.querySelector('svg'),fact=box.querySelector('.fact');if(!svg||!fact)return;
+ const B=box.getBoundingClientRect(),c=r=>[r.left-B.left+r.width/2,r.top-B.top+r.height/2],fc=c(fact.getBoundingClientRect());
+ svg.innerHTML=[...box.querySelectorAll('button.node')].map(n=>{const p=c(n.getBoundingClientRect());return `<line x1="${fc[0]}" y1="${fc[1]}" x2="${p[0]}" y2="${p[1]}" class="${n.dataset.n==S.dim?'on':''}"/>`}).join('');
+}
+const starRO=new ResizeObserver(drawLines);starRO.observe($('#star'));
+$('#facttabs').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){S.fact=b.dataset.k;S.dim=null;star()}});
+$('#star').addEventListener('click',e=>{const b=e.target.closest('button.node');if(b){S.dim=b.dataset.n;star()}});
+
+const MS=[['Applied','03 Feb'],['Credit check','04 Feb'],['Decision','07 Feb'],['Offer accepted','10 Feb'],['Funded','14 Feb']];
+const BAL={A:[1000,1200,900],B:[500,500,800],C:[2000,1800,1900]};
+function extra(){
+ const x=$('#factextra');
+ if(S.fact=='txn'){x.innerHTML=`<h3 style="margin-top:0">Sample rows</h3>`+T('fact_card_transaction',['txn_id','txn_date_key','posting_date_key','customer_sk','merchant_sk','profile_sk','amount_orig','ccy','amount_gbp'],[['T-88231','20260314','20260314','10442','3318','7','42.50','GBP','42.50'],['T-88232','20260314','20260315','10442','9021','12','60.00','EUR','51.18'],['T-88240','20260315','20260316','10519','3318','7','18.20','GBP','18.20']])+`<p class="note">Two dates (role-playing), a degenerate txn_id, and both original and reporting amounts.</p>`}
+ else if(S.fact=='snap'){
+  const months=['Jan','Feb','Mar'],rows=Object.entries(BAL).map(([a,v])=>[a,...v.map(n=>n.toLocaleString())]);
+  const tot=[0,1,2].map(i=>Object.values(BAL).reduce((s,v)=>s+v[i],0));rows.push(['All accounts',...tot.map(n=>n.toLocaleString())]);
+  const res={sum:[tot.reduce((a,b)=>a+b),'Wrong. Balances are a level, not a flow: you have counted the same money three times.',true],close:[tot[2],'Right for "book size at quarter-end": take the last snapshot in the period.',false],avg:[Math.round(tot.reduce((a,b)=>a+b)/3),'Right for "average balance" (used for interest margin): average the snapshots.',false]};
+  const r=S.semi&&res[S.semi];
+  x.innerHTML=`<h3 style="margin-top:0">Semi-additive trap: what was the Q1 balance?</h3><div class="grid2"><div>${T('fact_account_balance_month (closing_balance, £)',['account',...months],rows,{hl:[3]})}</div><div><div class="bar"><button class="btn ${S.semi=='sum'?'on':''}" data-s="sum">SUM over Q1</button><button class="btn ${S.semi=='close'?'on':''}" data-s="close">Closing balance</button><button class="btn ${S.semi=='avg'?'on':''}" data-s="avg">Average balance</button></div>${r?`<div class="big ${r[2]?'bad':''}">£${r[0].toLocaleString()}</div><p class="say">${r[1]}</p>`:'<p class="note">Pick an aggregation.</p>'}</div></div>`;
+ } else if(S.fact=='acc'){
+  const cols=['app_id',...MS.map(m=>m[0].toLowerCase().replace(/ /g,'_')+'_date'),'days_to_fund','status'];
+  const row=['LA-5521',...MS.map((m,i)=>i<S.acc?m[1]:'—'),S.acc>=5?'11':'—',MS[S.acc-1][0]];
+  x.innerHTML=`<h3 style="margin-top:0">The same row is updated as the application moves</h3><div class="bar"><button class="btn pri" id="accnext" ${S.acc>=5?'disabled':''}>Next milestone</button><button class="btn" id="accreset">Reset</button></div>${T('fact_loan_application',cols,[row],{fresh:[0]})}<p class="note">Transaction facts are insert-only. An accumulating snapshot is deliberately updated with MERGE, which makes pipeline and lag questions a single-row read.</p>`;
+ } else {
+  x.innerHTML=`<h3 style="margin-top:0">Coverage: eligible but did not buy</h3><div class="grid2">${T('fact_offer_eligibility',['customer','product','campaign'],[['C-1001','Balance transfer card','BT-Spring'],['C-1002','Balance transfer card','BT-Spring'],['C-1003','Balance transfer card','BT-Spring']])}${T('fact_product_sale',['customer','product','amount'],[['C-1002','Balance transfer card','3,200']])}</div><p class="say">Eligibility minus sales = C-1001 and C-1003. A fact with no measures still answers "what did not happen".</p>`;
+ }
+}
+$('#factextra').addEventListener('click',e=>{const s=e.target.closest('[data-s]');if(s){S.semi=s.dataset.s;extra()}if(e.target.id=='accnext'&&S.acc<5){S.acc++;extra()}if(e.target.id=='accreset'){S.acc=1;extra()}});
+
+const BUS=[['Card transactions',[1,1,1,1,1,0]],['Account balances (monthly)',[1,1,1,1,0,1]],['Loan applications',[1,1,0,1,1,1]],['Payments (Faster Payments, BACS)',[1,1,1,0,1,0]],['Complaints',[1,1,1,1,1,1]]];
+$('#bus').innerHTML=`<thead><tr><th>Business process</th>${['Date','Customer','Account','Product','Channel','Branch'].map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${BUS.map(([p,v])=>`<tr><td>${p}</td>${v.map(x=>`<td style="text-align:center;color:var(--red);font-size:18px">${x?'●':''}</td>`).join('')}</tr>`).join('')}</tbody>`;
+
+/* ---------- SCD ---------- */
+const V=[{f:'2025-01-01',city:'Leeds',r:'A'},{f:'2025-06-01',city:'Manchester',r:'A'},{f:'2025-10-01',city:'Manchester',r:'BBB'}];
+const STEPS=['1 Jan 2025: onboarded','1 Jun: moves to Manchester','15 Aug: draws £50k loan','1 Oct: downgraded to BBB'];
+const WHY={
+ '0':['Never changes after load.','Original credit score at onboarding, date of birth, account open date, original loan amount.'],
+ '1':['Overwrites in place. No history.','Correcting typos, contact email, phone. Never risk or segmentation attributes that feed reports you have filed.'],
+ '2':['New row with a new surrogate key, valid_from, valid_to and an is_current flag. Facts point to the row valid when they happened.','The default for anything reported historically: rating, segment, risk band, relationship manager, region.'],
+ '3':['Adds a previous-value column. One level of history only.','A reorganisation: show branches under both the old and new region structure for one reporting cycle.'],
+ '4':['In common usage, a small current table plus a separate history table holding every version. Note that Kimball\'s own Type 4 is the mini-dimension: fast-changing attributes split into their own table, keyed on the fact.','Very large customer dimensions where most queries want today\'s view and a few need history.'],
+ '6':['Type 2 rows plus "current" columns overwritten on every row (1 + 2 + 3 = 6).','Risk reporting that needs exposure by the rating at the time and by today\'s rating in the same query.']
+};
+function scd(){
+ $('#scdtype').value=S.scdT;
+ $('#scddots').innerHTML=STEPS.map((s,i)=>`<button class="dot ${i==S.scdS?'on':''}" data-i="${i}">${s}</button>`).join('');
+ const n=S.scdS<1?1:S.scdS<3?2:3,vs=V.slice(0,n),cur=vs[n-1],t=S.scdT,fresh=[];
+ const to=i=>i<n-1?V[i+1].f:'9999-12-31';
+ let html='';
+ if(t=='0')html=T('dim_customer',['customer_sk','customer_id','city','rating'],[['1','C-1001',V[0].city,V[0].r]]);
+ if(t=='1')html=T('dim_customer',['customer_sk','customer_id','city','rating'],[['1','C-1001',cur.city,cur.r]],{fresh:S.scdS!=2&&S.scdS?[0]:[]});
+ if(t=='2')html=T('dim_customer',['sk','customer_id','city','rating','valid_from','valid_to','current'],vs.map((v,i)=>[i+1,'C-1001',v.city,v.r,v.f,to(i),i==n-1?'Y':'N']),{fresh:S.scdS==2?[]:[n-1],hl:S.scdS>=2?[1]:[]});
+ if(t=='3'){const p=n>1?vs[n-2]:null;html=T('dim_customer',['sk','customer_id','city','prev_city','rating','prev_rating'],[['1','C-1001',cur.city,n>=2?V[0].city:'—',cur.r,n>=3?'A':'—']],{fresh:S.scdS!=2&&S.scdS?[0]:[]})}
+ if(t=='4')html=T('dim_customer (current)',['customer_id','city','rating'],[['C-1001',cur.city,cur.r]])+T('dim_customer_history',['customer_id','city','rating','valid_from','valid_to'],vs.map((v,i)=>['C-1001',v.city,v.r,v.f,to(i)]),{fresh:S.scdS==2?[]:[n-1],hl:S.scdS>=2?[1]:[]});
+ if(t=='6')html=T('dim_customer',['sk','city','rating','valid_from','valid_to','cur_city','cur_rating'],vs.map((v,i)=>[i+1,v.city,v.r,v.f,to(i),cur.city,cur.r]),{fresh:S.scdS==2?[]:[n-1],hl:S.scdS>=2?[1]:[]});
+ $('#scdtables').innerHTML=html;
+ let a='';
+ if(S.scdS<2)a=`<p class="note">Step to 15 Aug to draw the loan.</p>`;
+ else{
+  const truth=V[1],m={'0':[V[0]],'1':[cur],'2':[truth],'3':[cur],'4':[cur],'6':[truth,cur]}[t];
+  const line=(v,lab)=>{const ok=v.city==truth.city&&v.r==truth.r;return `<p><b>${lab}</b> ${v.city}, rating ${v.r} <span class="${ok?'':'bad'}">${ok?'matches the facts on 15 Aug':'not what was true on 15 Aug'}</span></p>`};
+  a=`<div class="tn">£50k loan drawn 15 Aug 2025 reports as</div>`+(t=='6'?line(m[0],'As was:')+`<p><b>As is:</b> ${m[1].city}, rating ${m[1].r} <span class="note">today's values, on purpose</span></p>`:line(m[0],t=='4'?'Joined to current table:':'Reported under:'))+(t=='4'?`<p class="note">Join to the history table on the loan date to get the true picture.</p>`:'');
+ }
+ $('#scdattr').innerHTML=a;
+ $('#scdwhy').innerHTML=`<h3>How it works</h3><p>${WHY[t][0]}</p><h3>Use it for</h3><p>${WHY[t][1]}</p>`;
+}
+$('#scdtype').addEventListener('change',e=>{S.scdT=e.target.value;scd()});
+$('#scddots').addEventListener('click',e=>{const b=e.target.closest('.dot');if(b){S.scdS=+b.dataset.i;scd()}});
+
+/* ---------- DATA VAULT ---------- */
+const DVT={hc:['hub_customer',['customer_hk','customer_id','load_dts','record_src']],ha:['hub_account',['account_hk','account_no','load_dts','record_src']],l:['link_customer_account',['link_hk','customer_hk','account_hk','load_dts','record_src']],sc:['sat_customer_crm',['customer_hk','load_dts','hashdiff','name','city']],sr:['sat_customer_risk',['customer_hk','load_dts','hashdiff','rating','pd']],sa:['sat_account_core',['account_hk','load_dts','hashdiff','product','status']],pit:['pit_customer (business vault)',['snapshot_date','customer_hk','crm_load_dts','risk_load_dts']]};
+const DVS=[
+ {s:'—',m:'(empty vault)',n:'Three source systems will send data: CRM, core banking and the risk engine. Press "Load next batch".',i:{}},
+ {s:'CRM',m:'{"cust_no":"C-1001","name":"Priya Shah","city":"Leeds"}',n:'A new business key creates a hub row (hash of C-1001 = 7c2e91). The descriptive attributes go to the CRM satellite, with a hashdiff of the payload.',i:{hc:[['7c2e91','C-1001','02-Jan 09:00','CRM']],sc:[['7c2e91','02-Jan 09:00','d1','Priya Shah','Leeds']]}},
+ {s:'CORE',m:'{"acct":"ACC-77","owner":"C-1001","product":"Current account","status":"Open"}',n:'The account gets its own hub. The relationship goes in a link, never as a foreign key in a hub, so a joint holder later is just another link row.',i:{ha:[['b40d17','ACC-77','02-Jan 22:00','CORE']],l:[['e95a03','7c2e91','b40d17','02-Jan 22:00','CORE']],sa:[['b40d17','02-Jan 22:00','a1','Current account','Open']]}},
+ {s:'RISK',m:'{"customer":"C-1001","rating":"A","pd":0.004}',n:'Same business key, so no new hub row. A different source gets its own satellite, so CRM and risk loads never block each other.',i:{sr:[['7c2e91','03-Jan 06:00','r1','A','0.40%']]}},
+ {s:'CRM',m:'{"cust_no":"C-1001","name":"Priya Shah","city":"Manchester"}',n:'The hashdiff changed (d1 → d2), so a new satellite row is inserted. Nothing is updated. History comes free.',i:{sc:[['7c2e91','01-Jun 09:00','d2','Priya Shah','Manchester']]}},
+ {s:'CRM',m:'{"cust_no":"C-1001","name":"Priya Shah","city":"Manchester"}',n:'Resent with no change. The hashdiff matches the latest row, so nothing is inserted. Loads are idempotent and safe to rerun.',i:{}},
+ {s:'RISK',m:'{"customer":"C-1001","rating":"BBB","pd":0.011}',n:'Downgrade: a new risk satellite row. The CRM satellite is untouched.',i:{sr:[['7c2e91','01-Oct 06:00','r2','BBB','1.10%']]}},
+ {s:'BUILD',m:'PIT build for month-ends',n:'A point-in-time table records which satellite row applied on each snapshot date. Marts and agents join on equality and never write end-dating logic.',i:{pit:[['31-Jul','7c2e91','01-Jun 09:00','03-Jan 06:00'],['31-Oct','7c2e91','01-Jun 09:00','01-Oct 06:00']]}}
+];
+function dv(){
+ const st=DVS[S.dv];$('#dvsrc').textContent=st.s;$('#dvmsg').textContent=st.m;$('#dvnote').textContent=st.n;
+ $('#dvtables').innerHTML=Object.entries(DVT).filter(([k])=>k!='pit'||S.dv>=7).map(([k,[name,cols]])=>{let rows=[];for(let i=1;i<=S.dv;i++)rows=rows.concat(DVS[i].i[k]||[]);const nw=(st.i[k]||[]).length;return T(name,cols,rows,{fresh:nw?[...Array(nw)].map((_,j)=>rows.length-nw+j):[],tag:k[0]=='h'?'hub':k[0]=='l'?'link':k[0]=='s'?'satellite':'PIT'})}).join('');
+ $('#dvnext').disabled=S.dv>=DVS.length-1;
+}
+$('#dvnext').onclick=()=>{if(S.dv<DVS.length-1){S.dv++;dv()}};$('#dvreset').onclick=()=>{S.dv=0;dv()};
+
+/* ---------- BITEMPORAL ---------- */
+const MON=[['Jan',31],['Feb',28],['Mar',31],['Apr',30]];
+const fmt=d=>{if(d>120)return '∞';let m=0;while(d>MON[m][1]){d-=MON[m][1];m++}return `${d} ${MON[m][0]}`};
+const INF=121;
+const BT=[[1,INF,'5.00%',2,60],[1,60,'5.00%',60,79],[60,INF,'5.50%',60,79],[1,46,'5.00%',79,INF],[46,INF,'5.50%',79,INF]];
+const BTP=[['Feb month-end report',59,59],['After the 1 Mar booking',51,70],['True as of 30 Apr',51,120],['Before anything was booked',51,1]];
+function bt(){
+ $('#bslide').value=S.b;$('#kslide').value=S.k;$('#blab').textContent=fmt(S.b);$('#klab').textContent=fmt(S.k);
+ const hit=BT.findIndex(r=>r[0]<=S.b&&S.b<r[1]&&r[3]<=S.k&&S.k<r[4]);
+ $('#btpre').innerHTML=BTP.map(([l,b,k],i)=>`<button class="btn ${S.b==b&&S.k==k?'on':''}" data-p="${i}">${l}</button>`).join('');
+ $('#btans').textContent=hit<0?'Unknown':BT[hit][2];
+ $('#btsay').textContent=hit<0?`On ${fmt(S.k)} nothing had been recorded yet for this loan.`:`On ${fmt(S.k)}, the bank believed the rate on ${fmt(S.b)} was ${BT[hit][2]}.`+(hit==0||hit==1?(S.b>=46?' That later turned out to be wrong: it was 5.50% from 15 Feb.':''):'');
+ $('#bttable').innerHTML=T('loan_rate (L-77)',['valid_from','valid_to','rate','recorded_from','recorded_to'],BT.map(r=>[fmt(r[0]),fmt(r[1]),r[2],fmt(r[3]),fmt(r[4])]),{hl:hit<0?[]:[hit]});
+ drawBT(hit);
+}
+function drawBT(hit){
+ const svg=$('#bt'),W=svg.clientWidth||600,H=300,L=44,R=12,Tp=12,Bm=34,x=d=>L+(Math.min(d,121)-1)/120*(W-L-R),y=d=>H-Bm-(Math.min(d,121)-1)/120*(H-Tp-Bm);
+ const ticks=[1,32,60,91].map(d=>`<text x="${x(d)}" y="${H-Bm+16}" font-size="12" fill="currentColor" opacity=".7">${fmt(d)}</text><text x="4" y="${y(d)+4}" font-size="12" fill="currentColor" opacity=".7">${fmt(d)}</text>`).join('');
+ const rects=BT.map((r,i)=>`<rect x="${x(r[0])}" y="${y(r[4])}" width="${x(r[1])-x(r[0])}" height="${y(r[3])-y(r[4])}" fill="${r[2]=='5.50%'?'var(--red)':'currentColor'}" fill-opacity="${i==hit?.55:.14}" stroke="var(--bg)" stroke-width="2"/><text x="${(x(r[0])+x(Math.min(r[1],121)))/2-18}" y="${(y(r[3])+y(Math.min(r[4],121)))/2+4}" font-size="13" font-weight="600" fill="currentColor">${r[2]}</text>`).join('');
+ svg.innerHTML=`<g style="color:var(--ink)">${rects}${ticks}<line x1="${x(S.b)}" x2="${x(S.b)}" y1="${Tp}" y2="${H-Bm}" stroke="var(--red)" stroke-dasharray="4 3"/><line x1="${L}" x2="${W-R}" y1="${y(S.k)}" y2="${y(S.k)}" stroke="var(--red)" stroke-dasharray="4 3"/><circle cx="${x(S.b)}" cy="${y(S.k)}" r="7" fill="var(--red)" stroke="var(--bg)" stroke-width="2"/><text x="${W-R}" y="${H-4}" text-anchor="end" font-size="12" fill="currentColor">valid time →</text><text x="${L+4}" y="${Tp+10}" font-size="12" fill="currentColor">↑ recorded</text></g>`;
+}
+const btRO=new ResizeObserver(()=>drawBT(BT.findIndex(r=>r[0]<=S.b&&S.b<r[1]&&r[3]<=S.k&&S.k<r[4])));btRO.observe($('#bt'));
+$('#bslide').addEventListener('input',e=>{S.b=+e.target.value;bt()});$('#kslide').addEventListener('input',e=>{S.k=+e.target.value;bt()});
+$('#btpre').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){const p=BTP[+b.dataset.p];S.b=p[1];S.k=p[2];bt()}});
+
+/* ---------- LEDGER ---------- */
+const CD='Customer deposits';
+const EV={sal:['Salary in',2000,'Cash at central bank',CD],spend:['Card spend',42.5,CD,'Card scheme settlement'],refund:['Merchant refund',10,'Card scheme settlement',CD],fee:['Monthly fee',5,CD,'Fee income'],rev:['Reverse last fee',5,'Fee income',CD]};
+const money=n=>'£'+n.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+let replayIdx=null;
+function ledger(){
+ $('#evbtns').innerHTML=Object.entries(EV).map(([k,v])=>`<button class="btn ${k=='rev'?'':'pri'}" data-e="${k}">${v[0]} ${money(v[1])}</button>`).join('');
+ const lines=[];S.led.forEach((k,i)=>{const e=EV[k];lines.push([`J-${101+i}`,e[0],e[2],money(e[1]),''],[`J-${101+i}`,'',e[3],'',money(e[1])])});
+ const upto=replayIdx==null?S.led.length:replayIdx;
+ $('#journal').innerHTML=T('',['entry','event','account','debit','credit'],lines.length?lines:[],{fresh:replayIdx==null&&S.led.length?[lines.length-2,lines.length-1]:[],hl:replayIdx!=null&&upto>0?[upto*2-2,upto*2-1]:[]});
+ let bal=0;const tb={};S.led.slice(0,upto).forEach(k=>{const e=EV[k];tb[e[2]]=(tb[e[2]]||0)+e[1];tb[e[3]]=(tb[e[3]]||0)-e[1];if(e[3]==CD)bal+=e[1];if(e[2]==CD)bal-=e[1]});
+ $('#ledbal').textContent=money(bal);
+ const acc=Object.entries(tb);$('#tb').innerHTML=T('',['account','net debit (credit)'],acc.map(([a,v])=>[a,v<0?`(${money(-v)})`:money(v)]));
+ const dr=S.led.slice(0,upto).reduce((s,k)=>s+EV[k][1],0);
+ $('#ledcheck').textContent=`Total debits ${money(dr)} = total credits ${money(dr)}. Every entry balances, so the ledger always does.`;
+}
+$('#evbtns').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b||replayIdx!=null)return;const k=b.dataset.e;
+ if(k=='rev'){const fees=S.led.filter(x=>x=='fee').length,revs=S.led.filter(x=>x=='rev').length;if(fees<=revs){$('#ledmsg').textContent='No unreversed fee to reverse.';return}}
+ S.led.push(k);$('#ledmsg').textContent=k=='rev'?'The fee entry stays. A new, opposite entry cancels it, and both remain visible to auditors.':`${EV[k][0]} posted as two lines: debit ${EV[k][2]}, credit ${EV[k][3]}.`;ledger()});
+$('#ledit').onclick=()=>{$('#ledmsg').innerHTML='<span class="bad">Refused.</span> Posted entries are immutable. To correct one, post a reversal and then the right entry.'};
+$('#ledreset').onclick=()=>{S.led=[];replayIdx=null;$('#ledmsg').textContent='Ledger cleared. Post some events.';ledger()};
+$('#ledreplay').onclick=()=>{if(!S.led.length||replayIdx!=null)return;replayIdx=0;$('#ledmsg').textContent='Rebuilding the balance from the event log, one entry at a time…';const step=()=>{ledger();if(replayIdx<S.led.length){replayIdx++;setTimeout(step,RM?0:550)}else{replayIdx=null;ledger();$('#ledmsg').textContent='Projection rebuilt from events. Same answer, because the log is the truth.'}};step()};
+
+/* ---------- WIDE / QUERY COMPARE ---------- */
+const Q={
+ nf:['3NF',6,`SELECT DATE_TRUNC('month', t.posted_at) AS month,
+       s.segment_name,
+       SUM(t.amount_gbp)              AS spend
+FROM   card_transaction t
+JOIN   card c            ON c.card_id = t.card_id
+JOIN   account a         ON a.account_id = c.account_id
+JOIN   account_holder ah ON ah.account_id = a.account_id AND ah.is_primary
+JOIN   customer cu       ON cu.customer_id = ah.customer_id
+JOIN   customer_segment_history sh
+       ON  sh.customer_id = cu.customer_id
+       AND t.posted_at >= sh.valid_from AND t.posted_at < sh.valid_to
+JOIN   segment s         ON s.segment_id = sh.segment_id
+WHERE  t.status = 'SETTLED'
+  AND  t.posted_at >= '2025-01-01' AND t.posted_at < '2026-01-01'
+GROUP  BY 1, 2;`,'Correct, but the analyst must know six relationships, the primary-holder rule and the history table. Fine for an application, slow for self-service.'],
+ star:['Star',2,`SELECT d.year_month,
+       c.segment,
+       SUM(f.amount_gbp) AS spend
+FROM   fact_card_transaction f
+JOIN   dim_date d     ON d.date_key    = f.posting_date_key
+JOIN   dim_customer c ON c.customer_sk = f.customer_sk  -- SCD2 row valid then
+WHERE  d.year = 2025
+GROUP  BY 1, 2;`,'The SCD2 surrogate key already points at the segment valid at the time. The ETL did the hard work once, so every query is simple.'],
+ dv:['Data Vault (raw)',4,`SELECT DATE_TRUNC('month', st.posted_at) AS month,
+       ss.segment,
+       SUM(st.amount_gbp) AS spend
+FROM   link_card_txn lt
+JOIN   sat_card_txn st       ON st.txn_hk      = lt.txn_hk
+JOIN   link_customer_card lc ON lc.card_hk     = lt.card_hk
+JOIN   hub_customer hc       ON hc.customer_hk = lc.customer_hk
+JOIN   sat_customer_segment ss ON ss.customer_hk = hc.customer_hk
+       AND st.posted_at >= ss.load_dts      -- load_dts is system time: use a
+       AND st.posted_at <  ss.load_end_dts  -- source effective date if you have one
+                                            -- (load_end_dts derived with LEAD())
+WHERE  st.posted_at >= '2025-01-01' AND st.posted_at < '2026-01-01'
+GROUP  BY 1, 2;`,'Possible, but nobody should write this. Satellite end-dating, multiple active rows and source precedence all leak into the query. Build a PIT table and a star on top.'],
+ obt:['One Big Table',0,`SELECT posting_month,
+       customer_segment_at_txn,
+       SUM(amount_gbp) AS spend
+FROM   obt_card_transaction
+WHERE  posting_year = 2025
+GROUP  BY 1, 2;`,'Fastest to write and often to run. The cost: segment is copied onto billions of rows, a reclassification means a rebuild, and a second OBT will soon define "segment" differently.']
+};
+function qcmp(){
+ $('#qtabs').innerHTML=Object.entries(Q).map(([k,v])=>`<button class="btn ${k==S.qm?'on':''}" role="tab" aria-selected="${k==S.qm}" data-q="${k}">${v[0]}</button>`).join('');
+ $('#qsql').innerHTML=`<code>${esc(Q[S.qm][2])}</code>`;$('#qnote').textContent=Q[S.qm][3];
+ $('#qbars').innerHTML=bars(Object.entries(Q).map(([k,v])=>[v[0],v[1]]),6,l=>l==Q[S.qm][0]);
+}
+$('#qtabs').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b){S.qm=b.dataset.q;qcmp()}});
+
+/* ---------- LAKEHOUSE ---------- */
+const LAY=[
+ ['L0','Bronze','Raw, as landed','Source-aligned, append-only copies: CDC from core banking, card scheme files, Kafka events, PDFs. Add ingested_at, source file and batch id. No business logic.','Schema drift alerts, row counts against the source, file checksums.'],
+ ['L1','Silver','Cleaned and integrated','Typed, deduplicated, conformed entities: customer resolved across CRM and core, account, transaction. The model is 3NF or Data Vault, with bitemporal columns where regulation needs restatement.','Uniqueness of business keys, referential integrity, reconciliation to the general ledger.'],
+ ['L2','Gold','Shaped for use','Star schemas with periodic snapshots, OBTs for dashboards, feature tables for models, regulatory return datasets. Each is a data product with an owner and a contract.','Metric tests (NII ties to the finance close), freshness SLAs, contract checks in CI.'],
+ ['L3','Consume','Semantic layer, tools, agents','Metric and entity definitions, governed APIs and MCP tools, vector indexes over documents. BI, notebooks and agents all read the same definitions.','Entitlement tests per role, evaluation sets for agent questions, an audit log of every query.']
+];
+function flow(){
+ $('#flow').innerHTML=LAY.map((l,i)=>`<button class="layer ${l[0]} ${i==S.layer?'sel':''}" data-l="${i}"><b>${l[1]}</b><span>${l[2]}</span>${RM?'':`<i class="pkt" style="animation-delay:${i*.8}s"></i>`}</button>`).join('');
+ const l=LAY[S.layer];$('#layerinfo').innerHTML=`<h3 style="margin-top:0">${l[1]}: ${l[2].toLowerCase()}</h3><p>${l[3]}</p><p class="note"><b>Checks:</b> ${l[4]}</p>`;
+}
+$('#flow').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b){S.layer=+b.dataset.l;flow()}});
+
+/* ---------- GRAPH ---------- */
+const G={
+ ring:{l:'Fraud ring',n:[['A1','Acct A1',.15,.25],['A2','Acct A2',.5,.12],['A3','Acct A3',.82,.3],['A4','Acct A4',.2,.78],['A5','Acct A5',.82,.8],['D1','Device 9f3',.42,.55],['AD','12 Mill St',.6,.62]],
+  e:[['A1','A2','£9,500','c'],['A2','A3','£9,400','c'],['A3','A1','£9,300','c'],['A1','D1','same device','d'],['A2','D1','same device','d'],['A4','D1','same device','d'],['A3','AD','address','a'],['A5','AD','address','a']],
+  acts:[['c','Find money cycles'],['d','Shared device'],['a','Shared address']],
+  say:{c:'Money goes A1 → A2 → A3 → A1, each hop just under £10k, within 48 hours. A three-hop cycle is a single graph pattern. In SQL it is a self-join per hop, and you have to guess the hop count.',d:'Three accounts opened from one device. A4 has sent no money yet, but it is linked to the ring and should be scored as high risk before it does.',a:'A shared address links A3 to A5, extending the ring through a different attribute.',x:'Pick a pattern to highlight.'},
+  code:`// Cypher: cycles of 3 to 5 transfers, each over £9k, within 48 hours, in time order
+MATCH p = (a:Account)-[:SENT*3..5]->(a)
+WHERE all(t IN relationships(p) WHERE t.amount > 9000)
+  AND all(i IN range(0, size(relationships(p)) - 2)
+          WHERE relationships(p)[i].ts <= relationships(p)[i+1].ts)
+  AND duration.inSeconds(head(relationships(p)).ts,
+                         last(relationships(p)).ts).seconds <= 172800
+RETURN p;`},
+ ubo:{l:'Ownership (UBO)',n:[['P1','Alex Moreau',.15,.15],['P2','Sam Okoye',.5,.12],['F','Fund LP',.85,.35],['H','HoldCo Ltd',.32,.5],['O','OpCo Ltd',.6,.85]],
+  e:[['P1','H','60%','P1'],['P2','H','40%','P2'],['H','O','50%','H'],['P1','O','10%','P1d'],['F','O','40%','F']],
+  acts:[['P1','Alex Moreau'],['P2','Sam Okoye']],
+  say:{P1:'Alex: 60% × 50% through HoldCo + 10% direct = 40% effective. More than 25%, so a beneficial owner of OpCo for KYC. This is the multiplicative method many banks use. Under UK PSC majority-stake rules, Alex controls HoldCo and so is treated as holding its full 50%, giving 60%.',P2:'Sam: 40% × 50% = 20% effective. Not more than 25%, so not a beneficial owner by shareholding, but still recorded as a related party.',x:'Pick a person to trace effective ownership of OpCo Ltd. Fund LP is an entity, so KYC looks through it to its investors.'},
+  code:`-- SQL recursive CTE (PostgreSQL): effective ownership through any
+-- depth, multiplicative method, with a cycle guard for cross-holdings
+WITH RECURSIVE chain (owner_id, owned_id, eff_pct, path) AS (
+  SELECT owner_id, owned_id, pct, ARRAY[owner_id, owned_id]
+  FROM   ownership
+  UNION ALL
+  SELECT c.owner_id, o.owned_id, c.eff_pct * o.pct,
+         c.path || o.owned_id
+  FROM   chain c JOIN ownership o ON o.owner_id = c.owned_id
+  WHERE  NOT o.owned_id = ANY(c.path)
+)
+SELECT c.owner_id, SUM(c.eff_pct) AS effective_pct
+FROM   chain c JOIN party p ON p.party_id = c.owner_id
+WHERE  c.owned_id = 'OpCo' AND p.party_type = 'PERSON'
+GROUP  BY c.owner_id
+HAVING SUM(c.eff_pct) > 0.25;`}
+};
+function graph(){
+ const g=G[S.g];
+ $('#gtabs').innerHTML=Object.entries(G).map(([k,v])=>`<button class="btn ${k==S.g?'on':''}" data-g="${k}">${v.l}</button>`).join('');
+ $('#gacts').innerHTML=g.acts.map(([k,l])=>`<button class="btn ${S.gsel==k?'on':''}" data-a="${k}">${l}</button>`).join('');
+ $('#gsay').textContent=g.say[S.gsel]||g.say.x;$('#gcode').innerHTML=`<code>${esc(g.code)}</code>`;drawG();
+}
+function drawG(){
+ const g=G[S.g],svg=$('#gsvg'),W=svg.clientWidth||600,H=360,P=50,pos={};
+ g.n.forEach(([id,,fx,fy])=>pos[id]=[P+fx*(W-2*P),P/1.4+fy*(H-1.4*P)]);
+ const on=e=>S.gsel&&(e[3]==S.gsel||(S.g=='ubo'&&(e[3]==S.gsel+'d'||(e[3]=='H'&&(S.gsel=='P1'||S.gsel=='P2')))));
+ const isPerson=id=>id[0]=='P';
+ const edges=g.e.map(e=>{const [a,b]=[pos[e[0]],pos[e[1]]],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len,r=24;
+  return `<line class="e ${on(e)?'on':''}" x1="${a[0]+ux*r}" y1="${a[1]+uy*r}" x2="${b[0]-ux*(r+6)}" y2="${b[1]-uy*(r+6)}" marker-end="url(#${on(e)?'ar':'ag'})"/><text class="elab ${on(e)?'on':''}" x="${(a[0]+b[0])/2+6}" y="${(a[1]+b[1])/2-6}">${e[2]}</text>`}).join('');
+ const nodes=g.n.map(([id,l])=>{const [x,y]=pos[id],sel=S.gsel==id;const shape=S.g=='ring'?(id[0]=='A'&&id!='AD'?`<circle cx="${x}" cy="${y}" r="22"`:`<rect x="${x-20}" y="${y-20}" width="40" height="40" rx="6"`):(isPerson(id)?`<circle cx="${x}" cy="${y}" r="22"`:`<rect x="${x-26}" y="${y-18}" width="52" height="36" rx="6"`);
+  return `${shape} fill="${sel?'var(--red)':'var(--ink)'}" stroke="var(--bg)" stroke-width="3"/><text x="${x}" y="${y+40}" text-anchor="middle">${l}</text>`}).join('');
+ svg.innerHTML=`<defs><marker id="ag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--line)"/></marker><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--red)"/></marker></defs>${edges}${nodes}`;
+}
+const gRO=new ResizeObserver(drawG);gRO.observe($('#gsvg'));
+$('#gtabs').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){S.g=b.dataset.g;S.gsel=null;graph()}});
+$('#gacts').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){S.gsel=S.gsel==b.dataset.a?null:b.dataset.a;graph()}});
+
+/* ---------- AGENT LANES ---------- */
+const LANES=[
+ ['bad','Agent on raw tables',['Lists 412 tables. Picks gl_postings because a column is called interest_amt.','Writes SUM(interest_amt) WHERE account_desc LIKE \'%interest%\'.','Misses intercompany eliminations and the sign convention (expense is stored as negative), and takes SME from the product name.','Answers confidently, with no source and no as-of date.'],'£18.4m'],
+ ['good','Agent on the semantic layer',['Searches the metric catalogue and finds net_interest_income (owner: finance-reporting, certified).','Reads customer.segment, allowed values Retail, SME and Corporate, defined as "segment at the time of the balance".','Calls the layer: metric + segment=SME + quarter=Q3. Gets compiled SQL with the intercompany filter and the user\'s row-level entitlements applied.','Answers with the metric definition, the as-of date and run id r-204. Matches the published management accounts.'],'£14.9m']
+];
+function lanes(n){
+ $('#lanes').innerHTML=LANES.map(([c,h,st,a])=>`<div class="lane ${c}"><h3>${h}</h3>${st.map((s,i)=>`<div class="lstep ${i<n?'show':''} ${i==st.length-1?'last':''}"><i>${i+1}</i><span>${s}</span></div>`).join('')}<div class="ans ${n>=st.length?'show':''} ${c=='bad'?'bad':''}">${a} <span class="note" style="font-family:Inter">${c=='bad'?'wrong':'correct'}</span></div></div>`).join('');
+}
+let laneT=null;
+$('#lanego').onclick=()=>{clearTimeout(laneT);let n=0;const go=()=>{lanes(n);if(n<4){n++;laneT=setTimeout(go,RM?0:900)}};go()};
+
+/* ---------- CHOOSER ---------- */
+const M={nf:'3NF / Inmon core',star:'Kimball star schema',dv:'Data Vault 2.0',obt:'Wide table (OBT)',bt:'Bitemporal history',ev:'Event log / ledger',gr:'Graph model',sem:'Semantic layer + governed tools',vec:'Versioned document chunks + knowledge graph'};
+const WQ=[
+ ['job','Main job',[['run','Run the business (transactions)',{nf:3,ev:3}],['report','Report and analyse',{star:3,sem:2,obt:1}],['integrate','Integrate many systems with audit',{dv:3,nf:1,bt:1}],['ml','Machine learning features',{obt:2,bt:2,ev:1,gr:1}],['investigate','Investigate relationships',{gr:3}],['agents','Answer questions with agents',{sem:3,vec:2,star:1}]]],
+ ['src','Source systems',[['few','1 or 2',{star:1,obt:1,nf:1}],['some','3 to 10',{nf:1,star:1,dv:1}],['many','10+ or after a merger',{dv:3}]]],
+ ['hist','Must reproduce past reports?',[['no','No',{obt:1}],['yes','Yes, for audit or regulators',{bt:3,dv:1,ev:1}]]],
+ ['who','Who queries it',[['apps','Applications',{nf:2,ev:1}],['bi','Analysts and BI',{star:2,sem:2,obt:1}],['ds','Data scientists',{obt:2,bt:1}],['inv','Investigators',{gr:2}],['llm','LLM agents',{sem:3,vec:2}]]],
+ ['lat','Latency',[['batch','Daily batch',{star:1,dv:1}],['rt','Near real time',{ev:2,gr:1}]]]
+];
+const WHYM={nf:'Each fact once, safe writes, the base of core banking and Inmon warehouses.',star:'Simple, fast queries with history through SCD2 and conformed dimensions for drill-across.',dv:'Absorbs new sources and change without rework, insert-only, full lineage.',obt:'Zero joins for dashboards and features. Generate it from the star rather than hand-writing it.',bt:'Answers "what was true" and "what did we know" separately: restatements, as-at reporting and point-in-time (leak-free) ML features.',ev:'Immutable events with balances as projections. Real-time and audit-friendly.',gr:'Unknown-length paths: rings, mules, ownership chains.',sem:'One definition per metric, entitlements enforced, safe for BI and agents alike.',vec:'Policies and regulations as effective-dated, access-labelled chunks linked to entities.'};
+const LAYER={nf:'Silver (integrated) or the OLTP source',star:'Gold',dv:'Silver (raw vault + business vault)',obt:'Gold, generated from the star',bt:'Silver, as columns on the integrated layer',ev:'Bronze/silver, streamed',gr:'Projected from silver, features written back to gold',sem:'Consume layer, above gold',vec:'Consume layer, built from bronze documents'};
+const PRE=[['Regulatory reporting',{job:'integrate',src:'many',hist:'yes',who:'bi',lat:'batch'}],['CFO dashboard',{job:'report',src:'some',hist:'no',who:'bi',lat:'batch'}],['Card fraud scoring',{job:'ml',src:'some',hist:'yes',who:'ds',lat:'rt'}],['AML investigation',{job:'investigate',src:'some',hist:'yes',who:'inv',lat:'batch'}],['Finance copilot agent',{job:'agents',src:'some',hist:'yes',who:'llm',lat:'batch'}],['Payments app',{job:'run',src:'few',hist:'yes',who:'apps',lat:'rt'}]];
+function wiz(){
+ $('#presets').innerHTML=PRE.map(([l,a],i)=>`<button class="btn ${WQ.every(([k])=>S.wiz[k]==a[k])?'on':''}" data-p="${i}">${l}</button>`).join('');
+ $('#wiz').innerHTML=WQ.map(([k,l,opts])=>`<div><label for="w-${k}">${l}</label><select id="w-${k}" data-k="${k}">${opts.map(([v,t])=>`<option value="${v}" ${S.wiz[k]==v?'selected':''}>${t}</option>`).join('')}</select></div>`).join('');
+ const sc={};WQ.forEach(([k,,opts])=>{const o=opts.find(x=>x[0]==S.wiz[k]);if(o)Object.entries(o[2]).forEach(([m,v])=>sc[m]=(sc[m]||0)+v)});
+ const top=Object.entries(sc).sort((a,b)=>b[1]-a[1]).slice(0,4);
+ $('#rank').innerHTML=top.map(([m])=>`<li><div><b>${M[m]}</b><br><span class="note">${WHYM[m]}</span></div></li>`).join('');
+ $('#layering').innerHTML=`<div class="bars">${bars(top.map(([m,v])=>[M[m],v]),top[0][1])}</div><dl class="kv" style="margin-top:16px">${top.map(([m])=>`<dt>${M[m]}</dt><dd>${LAYER[m]}</dd>`).join('')}</dl>`;
+}
+$('#wiz').addEventListener('change',e=>{const s=e.target.closest('select');if(s){S.wiz[s.dataset.k]=s.value;wiz()}});
+$('#presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){S.wiz={...PRE[+b.dataset.p][1]};wiz()}});
+
+const UC=[
+ ['Regulatory returns (COREP, FINREP, FR Y-9C)','Data Vault or 3NF core, bitemporal columns, star marts per return','BCBS 239 lineage, resubmission of past periods, as-at reporting'],
+ ['Credit risk and IFRS 9 expected credit loss','Periodic snapshot facts, risk-band mini-dimension, bitemporal inputs','Stage movements month on month, reproducible model runs'],
+ ['CFO and MI dashboards (NII, NIM, cost:income)','Star schema plus semantic layer','Conformed dimensions, one certified metric definition'],
+ ['Core banking and payments processing','3NF OLTP plus a double-entry ledger','Integrity, immutability, real-time balances'],
+ ['Real-time card fraud','Event streams, point-in-time feature tables, graph features','Low latency without training leakage'],
+ ['AML and KYC beneficial ownership','Property graph projected from silver','Variable-length paths, ring detection'],
+ ['Customer 360 and marketing','Entity-resolved silver (Data Vault business vault), wide tables in gold','Many sources, consistent identity'],
+ ['Market and tick data','Time-series tables partitioned by date and instrument','As-of joins, very high volume'],
+ ['Treasury and ALM cash-flow projections','Periodic snapshots by time bucket, scenario dimension, bitemporal','Compare runs and scenarios over time'],
+ ['Merging two banks\' platforms','Data Vault','New sources added without remodelling, both lineages kept'],
+ ['Analyst or finance copilot agent','Semantic layer, governed MCP tools, fact_agent_step audit','Correct metrics, entitlements, explainability'],
+ ['Policy and regulation Q&amp;A agent','Effective-dated document chunks, knowledge graph (FIBO), access labels','Never quotes a superseded or unauthorised source']
+];
+$('#usecases tbody').innerHTML=UC.map(r=>`<tr>${r.map((c,i)=>`<td>${i==0?`<b>${c}</b>`:c}</td>`).join('')}</tr>`).join('');
+
+const CMPD=[['q','Ease of query'],['a','Absorbing change'],['h','History and audit'],['w','Write efficiency'],['g','Agent-friendliness']];
+const CMP={nf:[2,3,2,5,2],star:[5,3,4,2,4],dv:[1,5,5,4,1],obt:[5,2,2,1,3],bt:[2,3,5,2,3],ev:[2,4,5,5,2],gr:[4,4,2,3,4],sem:[5,3,3,3,5]};
+function cmp(){
+ $('#cmptabs').innerHTML=CMPD.map(([k,l])=>`<button class="btn ${k==S.cmp?'on':''}" data-c="${k}">${l}</button>`).join('');
+ const i=CMPD.findIndex(d=>d[0]==S.cmp);
+ $('#cmpbars').innerHTML=bars(Object.entries(CMP).sort((a,b)=>b[1][i]-a[1][i]).map(([m,v])=>[M[m].replace(' + governed tools',''),v[i]]),5,(l,v)=>v>=5);
+}
+$('#cmptabs').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){S.cmp=b.dataset.c;cmp()}});
+
+/* ---------- FLASHCARDS ---------- */
+const FC=[
+ ['What is grain?','The exact meaning of one fact row, such as "one row per account per month-end". Declare it before choosing dimensions or measures.'],
+ ['Give a semi-additive measure.','Account balance: sum across accounts, never across time. Use the closing or average balance for a period.'],
+ ['Type 2 versus Type 6?','Type 2 adds a versioned row. Type 6 adds current-value columns overwritten on all versions, so you get "as was" and "as is" in one query.'],
+ ['Degenerate dimension?','An identifier (txn_id, invoice number) kept on the fact table with no dimension table behind it.'],
+ ['Conformed dimension?','The same dimension (keys, attributes, meaning) shared by several facts, which allows drill-across. Planned on the bus matrix.'],
+ ['Hub, link, satellite?','Hub: business keys. Link: relationships between hubs. Satellite: descriptive attributes and their history, one per source or rate of change.'],
+ ['Why hash keys in DV2?','Computed from the business key, so hubs, links and satellites load in parallel with no lookups, and they match on every platform given the same algorithm and key cleaning (trim, case, delimiter).'],
+ ['Valid time versus transaction time?','Valid time: when it was true in the world. Transaction (system) time: when the database knew it. Bitemporal keeps both.'],
+ ['Why not UPDATE a ledger?','Audit. Corrections are reversing entries, and balances are projections you can rebuild from the log.'],
+ ['Kimball versus Inmon?','Kimball: bottom-up conformed star marts. Inmon: top-down 3NF enterprise warehouse feeding marts. Most banks layer both.'],
+ ['Main risk of OBT?','Copied attributes go stale, reclassifications need rebuilds, and many wide tables drift into conflicting definitions.'],
+ ['Medallion mapping?','Bronze: raw. Silver: cleaned and integrated (3NF or vault). Gold: star, wide or feature tables. Then a semantic layer.'],
+ ['Data mesh in one line?','Domain-owned data products on a self-serve platform under federated governance. It is about ownership, not schema shape.'],
+ ['Why a semantic layer for agents?','The agent picks a certified metric and dimensions instead of inventing joins, and entitlements are enforced centrally.'],
+ ['Point-in-time join?','Join features as they were known at decision time. It prevents leakage and lets you replay a credit decision.'],
+ ['Bridge table?','Resolves many-to-many between a fact and a dimension (joint holders) with a weighting factor so totals are not double counted.'],
+ ['Mini-dimension?','Fast-changing attributes (risk band, score band) split from a big dimension and keyed directly on the fact.'],
+ ['Accumulating snapshot?','One row per process instance (loan application) with a date per milestone, updated in place as it progresses.'],
+ ['What must a doc chunk carry for agents?','Document version, section path, effective_from and effective_to, jurisdiction, ingested_at, an access label, and the embedding.'],
+ ['What goes in fact_agent_step?','Run, agent and model version, on-behalf-of user, step type, tool, input and output refs, data as-of, sources, human decision and cost.']
+];
+function cards(){
+ const order=S.order||FC.map((_,i)=>i);
+ $('#cards').innerHTML=order.filter(i=>!(S.hide&&S.cards[i]=='k')).map(i=>{const st=S.cards[i];return `<button class="fc ${st?'open':''} ${st=='k'?'known':''}" data-c="${i}"><span class="q">${FC[i][0]}</span><span class="a">${FC[i][1]}</span><small>${st=='k'?'Known. Tap to reset':st?'Tap to mark known':'Tap to reveal'}</small></button>`}).join('');
+ const k=Object.values(S.cards).filter(v=>v=='k').length;$('#known').textContent=`${k} of ${FC.length} known`;
+ $('#hideknown').textContent=S.hide?'Show all':'Hide known';
+ try{localStorage.setItem('dmg-cards',JSON.stringify(S.cards))}catch(e){}
+}
+$('#cards').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const i=b.dataset.c,s=S.cards[i];S.cards[i]=!s?'o':s=='o'?'k':undefined;if(!S.cards[i])delete S.cards[i];cards()});
+$('#shuffle').onclick=()=>{const o=FC.map((_,i)=>i);for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}S.order=o;cards()};
+$('#hideknown').onclick=()=>{S.hide=!S.hide;cards()};
+
+/* copy buttons */
+document.addEventListener('click',async e=>{const b=e.target.closest('.copy');if(!b)return;const t=document.getElementById(b.dataset.copy).textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch(err){b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy',1600)});
+
+/* boot */
+function start(d){
+ if(d&&typeof d==='object')S={...S,...d,wiz:{...S.wiz,...(d.wiz||{})}};
+ if(!d||!d.cards){try{const c=JSON.parse(localStorage.getItem('dmg-cards')||'null');if(c)S.cards=c}catch(e){}}
+ hero();heroTick();norm();star();scd();dv();bt();ledger();qcmp();flow();graph();lanes(0);wiz();cmp();cards();
+ window.claude?.hot?.snapshot?.(()=>S);
+}
+const h=window.claude?.hot;h?.ready?h.ready(start):start(h?.data??{});
+}
+</script>
+</body>
+</html>
