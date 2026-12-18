@@ -16,6 +16,7 @@ An interactive, single-page guide to data modelling for data engineers, with eve
 - Lakehouse medallion layers, data mesh, data contracts and the semantic layer
 - Graph models for AML rings and beneficial ownership
 - Modelling for AI agents: semantic layers, governed tools, versioned document chunks, agent audit and memory tables
+- A worked financial crime case at a made-up UK wealth manager: a lakehouse table catalogue, one client followed step by step through bronze, silver, a graph projection, gold and the consume layer (entity resolution, bitemporal PEP discovery, alert accumulating snapshot, SAR event log), and an investigator copilot with governed MCP tools, an agent audit trace, a tipping-off test and an evaluation set
 - A model chooser, finance use-case map, comparison bars and flashcards
 
 ## Run locally
